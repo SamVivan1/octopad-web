@@ -1,0 +1,12 @@
+# Serves the page behind the homelab's Cloudflare tunnel:
+# octopad.samvivan.my.id -> this container -> GitHub Pages. A push to main is all a new version needs.
+services:
+  octopad-web:
+    image: nginx:alpine
+    container_name: octopad-web
+    restart: unless-stopped
+    ports:
+      - "10082:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 64m
