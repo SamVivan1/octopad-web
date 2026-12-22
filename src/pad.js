@@ -258,7 +258,7 @@ export async function createPad(canvas, { mobile = false } = {}) {
   model.position.set(-148.1, -128, -17.25);
 
   const printMat = new THREE.MeshPhysicalMaterial({
-    color: 0x1a1b21, roughness: 0.58, clearcoat: 0.12, clearcoatRoughness: 0.55, envMapIntensity: 0.55,
+    color: 0x020203, roughness: 0.55, specularIntensity: 0.22, clearcoat: 0.03, clearcoatRoughness: 0.5, envMapIntensity: 0.3,
     bumpMap: bumpTexture('print', rnd), bumpScale: 0.3, side: THREE.DoubleSide,
   });
   const solid = (geo, mat, parent, x = 0, y = 0, z = 0) => {

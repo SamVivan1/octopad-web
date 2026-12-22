@@ -1,4 +1,5 @@
-"""Renders the stills shown while the 3D pad loads. Run it after a change to the pad or its hero pose.
+"""Renders every picture of the pad on the page: the loading stills, the no-WebGL fallback and the share image. Run it after a change to the pad or its hero pose.
+Give changed pictures a new name (here and in index.html): Cloudflare keeps the old ones for hours.
 Needs: npm run preview -- --port 4179, and Python with playwright and pillow."""
 import io
 from pathlib import Path
@@ -21,7 +22,17 @@ with sync_playwright() as p:
         im = Image.open(io.BytesIO(g.screenshot(omit_background=True))).convert("RGBA")
         side = 1.5 * width(w, h) * 2
         x, y = cx * w * 2 - side / 2, cy * h * 2 - side / 2
+        if name == "wide":
+            pw = width(w, h) * 2  # fallback: the pad fills half of a 3:2 picture
+            box = (cx * w * 2 - pw, cy * h * 2 - pw * 2 / 3, cx * w * 2 + pw, cy * h * 2 + pw * 2 / 3)
+            im.crop(tuple(map(round, box))).resize((1200, 800), Image.LANCZOS).quantize(256, method=Image.Quantize.FASTOCTREE).save(out / "pad-black.png", optimize=True)
         im = im.crop((round(x), round(y), round(x + side), round(y + side))).resize((1000, 1000), Image.LANCZOS)
-        im.save(out / f"still-{name}.webp", quality=82, method=6)
-        print(name, (out / f"still-{name}.webp").stat().st_size)
+        im.save(out / f"still-{name}-black.webp", quality=82, method=6)
+        print(name, (out / f"still-{name}-black.webp").stat().st_size)
+    g = b.new_page(viewport={"width": 1200, "height": 630})
+    g.goto("http://localhost:4179/")
+    g.wait_for_selector("html.is-3d", timeout=30000)
+    g.wait_for_timeout(2500)
+    g.add_style_tag(content=".top, .hero-foot { visibility: hidden }")
+    g.screenshot(path=out / "og-black.jpg", type="jpeg", quality=88)
     b.close()

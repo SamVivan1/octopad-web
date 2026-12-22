@@ -14,6 +14,7 @@
 - The video is the v5 render as an HLS stream in four sizes (`scripts/encode-video.sh`), served from the homelab. A single 1080p MP4 stalled below about 2.5 Mbit/s.
 - Lenis turns wheel steps into a glide. Pinned content eases in and out (`easePins`), so its speed never jumps.
 - A still of the pad stands in until the 3D view is ready (`scripts/make-stills.py`). Rebuild it after a change to the pad or its hero pose.
+- The case is black. The tour video still shows the older grey render.
 - `pad.lower()` drops the resolution when frames take longer than 22 ms.
 - The domain goes through the homelab's Cloudflare tunnel, whose routes live at Cloudflare (dashboard or `cf tunnels config`). Do not set a custom domain in GitHub Pages: Pages would then redirect to the domain and the proxy would loop.
 
