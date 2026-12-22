@@ -1,5 +1,6 @@
 # Serves the page behind the homelab's Cloudflare tunnel:
 # octopad.samvivan.my.id -> this container -> GitHub Pages. A push to main is all a new version needs.
+# Only a new video also needs its folder copied here: scp -r public/media/tour-vN <homelab>:serverprojects/octopad-web/media/
 services:
   octopad-web:
     image: nginx:alpine
@@ -9,4 +10,8 @@ services:
       - "10082:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    mem_limit: 64m
+      - ./media:/srv/media:ro
+      - cache:/var/cache/nginx/pages
+    mem_limit: 96m
+volumes:
+  cache:

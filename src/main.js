@@ -1,3 +1,5 @@
+import Lenis from 'lenis';
+import { setupVideo } from './video.js';
 import { createTrigger, HOLD_MS } from './trigger.js';
 import { KEYS, TRIGGERS, TRIGGER_NAMES, describe } from './keymap.js';
 
@@ -132,7 +134,10 @@ const POSES = {
 const canvas = $('#pad'), wires = $('#wires');
 const stages = [...document.querySelectorAll('[data-pose]')];
 const solid = $('.solid');
-let tops = [], solidTop = 0, vw = 1, vh = 1;
+const still = $('#still');
+// Pinned content per section. It eases into and out of the pin instead of stopping dead.
+const pins = stages.map((s) => ({ el: s, items: [...s.querySelector('.pin').children].filter((c) => !c.matches('.fallback')), key: '', o: 1 }));
+let tops = [], heights = [], solidTop = 0, solidHeight = 0, vw = 1, vh = 1;
 
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
@@ -142,7 +147,9 @@ function measure() {
   // The canvas box keeps its size while a phone's address bar slides away.
   vh = canvas.clientHeight || innerHeight;
   tops = stages.map((s) => s.getBoundingClientRect().top + scrollY);
+  heights = stages.map((s) => s.offsetHeight);
   solidTop = solid.getBoundingClientRect().top + scrollY;
+  solidHeight = solid.offsetHeight;
   pad?.resize(vw, vh);
   wake();
 }
@@ -161,6 +168,37 @@ function poseAt(y) {
   return p;
 }
 
+function easePins(y) {
+  const on = !narrow.matches && !calm.matches && !root.classList.contains('no-3d');
+  pins.forEach((p, i) => {
+    let shift = 0, o = 1;
+    if (on) {
+      const before = Math.min(1, Math.max(0, (tops[i] - y) / vh));
+      const after = i === pins.length - 1 ? 0 : Math.min(1, Math.max(0, (y - (tops[i] + heights[i] - vh)) / vh));
+      // Squared distance: the speed is zero exactly where the pin starts and ends.
+      shift = (before * before - before + after - after * after) * vh;
+      o = 1 - smooth((Math.max(before, after) - 0.1) / 0.38);
+    }
+    p.o = o;
+    const key = `${shift.toFixed(1)} ${o.toFixed(3)}`;
+    if (key === p.key) return;
+    p.key = key;
+    for (const el of p.items) {
+      el.style.transform = shift ? `translate3d(0, ${shift.toFixed(1)}px, 0)` : '';
+      el.style.opacity = o < 1 ? o.toFixed(3) : '';
+      el.style.pointerEvents = o < 0.5 ? 'none' : '';
+    }
+  });
+}
+
+// Until the 3D view is ready, the still image takes the same path through the page.
+function moveStill(p) {
+  const w = Math.min(p.w, p.h * vh / vw) * vw;
+  const base = still.offsetWidth / STILL;
+  still.style.transform = `translate(-50%, -50%) translate(${(p.x * vw).toFixed(1)}px, ${(p.y * vh).toFixed(1)}px) scale(${(w / base).toFixed(4)})`;
+  still.style.opacity = p.a;
+}
+
 const parts = [...document.querySelectorAll('[data-anchor]')].map((el) => {
   const NS = 'http://www.w3.org/2000/svg';
   const path = wires.appendChild(document.createElementNS(NS, 'path'));
@@ -169,9 +207,9 @@ const parts = [...document.querySelectorAll('[data-anchor]')].map((el) => {
   return { el: el.querySelector('strong'), name: el.dataset.anchor, path, dot };
 });
 
-function drawWires(ex) {
+function drawWires(ex, fade) {
   const show = !narrow.matches && ex > 0.9;
-  wires.style.opacity = show ? (ex - 0.9) * 10 : 0;
+  wires.style.opacity = show ? (ex - 0.9) * 10 * fade : 0;
   if (!show) return;
   const column = $('#inside .col').getBoundingClientRect().right;
   for (const p of parts) {
@@ -188,6 +226,18 @@ function drawWires(ex) {
 
 /* ---------- frame loop: runs only while something moves ---------- */
 
+// Turns the steps of a mouse wheel into one continuous glide. Touch keeps the native scroll.
+const lenis = new Lenis({ lerp: 0.11, anchors: true });
+lenis.on('virtual-scroll', wake);
+addEventListener('click', (e) => { if (e.target.closest?.('a[href^="#"]')) wake(); });
+
+const STILL = 1.5; // the still is this many pad widths wide
+const REVEAL = 0.45; // seconds
+const insidePin = pins.find((p) => p.el.id === 'inside');
+let glide = null; // scroll position the pad follows, a touch behind the page
+let shown = 0; // 0 to 1, fade from the still to the 3D view
+let slow = 0, frames = 0;
+
 const aim = { x: 0, y: 0 }, look = { x: 0, y: 0 };
 let running = false, last = 0;
 
@@ -195,36 +245,57 @@ function wake() {
   if (running) return;
   running = true;
   last = performance.now();
+  lenis.time = last; // the loop sleeps between scrolls
+  slow = frames = 0;
   requestAnimationFrame(frame);
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
+  const raw = Math.max(0, now - last), dt = Math.min(0.05, raw / 1000);
   last = now;
-  let busy = false;
+  lenis.raf(now);
+  let busy = Boolean(lenis.isScrolling);
+  const y = scrollY;
+  if (glide === null || calm.matches || Math.abs(y - glide) > vh * 3) glide = y;
+  glide += (y - glide) * (1 - Math.exp(-dt * 14));
+  if (Math.abs(y - glide) > 0.3) busy = true; else glide = y;
+  easePins(y);
   if (held.size) {
     $('#m-fill').style.transform = `scaleX(${Math.min(1, (now - pressStart) / (HOLD_MS / 0.9))})`;
     busy = true;
   }
+  if (!pad && !root.classList.contains('no-3d')) moveStill(poseAt(glide));
   if (pad) {
-    const y = scrollY;
     // The solid part of the page covers the canvas completely.
-    const covered = y >= solidTop && y + vh <= solidTop + solid.offsetHeight;
+    const covered = y >= solidTop && y + vh <= solidTop + solidHeight;
     if (!covered) {
       for (const k of ['x', 'y']) {
         look[k] += (aim[k] - look[k]) * (1 - Math.exp(-dt * 6));
         if (Math.abs(aim[k] - look[k]) > 0.002) busy = true;
       }
-      const p = { ...poseAt(y) };
+      const p = { ...poseAt(glide) };
       p.w = Math.min(p.w, p.h * vh / vw);
       p.yaw += look.x * 7;
       p.tilt += look.y * 5;
       pad.pose(p);
       if (pad.step(dt)) busy = true;
-      canvas.style.opacity = p.a;
+      if (shown < 1) {
+        shown = calm.matches ? 1 : Math.min(1, shown + dt / REVEAL);
+        busy = true;
+        if (shown === 1) root.classList.add('is-3d');
+      }
+      canvas.style.opacity = p.a * smooth(shown);
       pad.active = p.a > 0.5;
-      drawWires(p.ex);
+      drawWires(p.ex, insidePin.o);
       if (p.a > 0.005) pad.render();
+      // Judge speed only on frames that follow each other, once the view has settled.
+      if (shown === 1 && raw < 250) {
+        slow += raw;
+        if (++frames === 30) {
+          if (slow / frames > 22) pad.lower();
+          slow = frames = 0;
+        }
+      }
     } else {
       pad.active = false;
       wires.style.opacity = 0;
@@ -234,6 +305,9 @@ function frame(now) {
 }
 
 addEventListener('scroll', wake, { passive: true });
+narrow.addEventListener('change', measure);
+measure();
+setupVideo($('#player'));
 addEventListener('resize', measure);
 new ResizeObserver(measure).observe(document.body);
 
@@ -256,7 +330,9 @@ function hover(e) {
 
 async function start3d() {
   const { createPad } = await import('./pad.js');
-  pad = await createPad(canvas, { mobile: narrow.matches });
+  const made = await createPad(canvas, { mobile: narrow.matches });
+  pad = made;
+  pad.setLayer(state.ha);
   measure();
   addEventListener('pointermove', hover, { passive: true });
   addEventListener('pointerdown', (e) => {
@@ -273,6 +349,7 @@ async function start3d() {
 start3d().catch((err) => {
   console.warn('3D view is not available:', err);
   root.classList.add('no-3d');
+  measure();
 });
 
 /* ---------- direct links to the latest release ---------- */

@@ -210,8 +210,13 @@ function environment(renderer) {
   return t;
 }
 
+// Lets the browser paint and scroll between the heavy steps.
+const rest = () => (globalThis.scheduler?.yield ? scheduler.yield() : new Promise((r) => setTimeout(r)));
+
 export async function createPad(canvas, { mobile = false } = {}) {
   const rnd = random(1337);
+  const swLoad = new STLLoader().loadAsync(`${import.meta.env.BASE_URL}models/switch.stl`);
+  const fontLoad = document.fonts.load('800 92px Geist').catch(() => {});
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
@@ -219,7 +224,9 @@ export async function createPad(canvas, { mobile = false } = {}) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
+  await rest();
   scene.environment = environment(renderer);
+  await rest();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 50, 2000);
   camera.position.z = DIST;
 
@@ -301,7 +308,7 @@ export async function createPad(canvas, { mobile = false } = {}) {
   floorGlow.position.set(148, 128, -0.6);
   model.add(floorGlow);
 
-  const swGeo = await new STLLoader().loadAsync(`${import.meta.env.BASE_URL}models/switch.stl`);
+  const swGeo = await swLoad;
   swGeo.scale(1000, 1000, 1000).rotateX(Math.PI / 2).translate(0, -1.03, 0);
   // The blue stem travels with its keycap, so it is split from the housing.
   const all = swGeo.attributes.position.array, stemTris = [], housingTris = [];
@@ -317,13 +324,16 @@ export async function createPad(canvas, { mobile = false } = {}) {
   };
   const stemGeo = fromTris(stemTris), housingGeo = fromTris(housingTris);
 
-  await document.fonts.load('800 92px Geist').catch(() => {});
+  await fontLoad;
+  await rest();
   const capShape = keycapGeometry();
   const grain = bumpTexture('grain', rnd);
   const glowLight = new THREE.PointLight(GREEN, 0, 60, 1.6);
   face.add(glowLight);
 
-  const keys = [...LETTERS].map((letter, i) => {
+  const keys = [];
+  for (const [i, letter] of [...LETTERS].entries()) {
+    await rest();
     const group = new THREE.Group();
     group.position.set(kx[i < 4 ? 0 : 1], ky[i % 4], 0);
     face.add(group);
@@ -348,28 +358,41 @@ export async function createPad(canvas, { mobile = false } = {}) {
       cap.add(m);
       return m.material;
     };
-    return {
+    keys.push({
       group, cap, sw, stem, capMesh,
       letter: decal(7, false, 0.04, { color: 0x7b8294 }),
       halo: decal(10, true, 0.09, { blending: THREE.AdditiveBlending, opacity: 0 }),
       down: 0, target: 0, glow: 0, hover: 0, color: GREEN,
-    };
-  });
+    });
+  }
 
   const caps = keys.map((k) => k.capMesh);
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), tmp = new THREE.Color(), v3 = new THREE.Vector3();
-  let width = 1, height = 1;
+  let width = 1, height = 1, quality = 1;
+  const maxRatio = Math.min(window.devicePixelRatio || 1, mobile ? 1.75 : 2);
 
   // Anchor points for the labels of the exploded view.
   const anchors = { caps: keys[4].cap, switches: keys[4].sw, plate, board, body };
   const offsets = { caps: [-2, 7.6, 4], switches: [-6, 7, 3], plate: [-17, 38.6, 1.5], board: [-11, 6, 0], body: [130, 158, 6] };
 
+  await rest();
+  await renderer.compileAsync(scene, camera); // no freeze on the first frame
+  scene.traverse((o) => { if (o.material?.map) renderer.initTexture(o.material.map); });
+
   return {
     keys,
+    // Fewer pixels for a graphics chip that cannot keep up. Returns false at the lowest step.
+    lower() {
+      if (maxRatio * quality <= 0.8) return false;
+      quality *= 0.8;
+      renderer.setPixelRatio(maxRatio * quality);
+      return true;
+    },
     resize(w, h) {
+      if (w === width && h === height) return;
       width = w;
       height = h;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.75 : 2));
+      renderer.setPixelRatio(maxRatio * quality);
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();

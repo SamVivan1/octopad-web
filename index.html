@@ -15,6 +15,7 @@
 <meta property="og:image" content="https://octopad.samvivan.my.id/media/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/geist-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/geist-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -31,6 +32,11 @@
   </nav>
 </header>
 
+<!-- A still of the pad in the same place, shown until the 3D view is ready. -->
+<picture id="still" aria-hidden="true">
+  <source media="(max-width: 860px)" srcset="/media/still-narrow.webp">
+  <img src="/media/still-wide.webp" alt="" width="1000" height="1000" fetchpriority="high">
+</picture>
 <canvas id="pad" aria-hidden="true"></canvas>
 <svg id="wires" aria-hidden="true"></svg>
 
@@ -45,7 +51,7 @@
           <a class="btn" href="#download">Download the app</a>
           <a class="btn ghost" href="#video">Watch the video</a>
         </div>
-        <p class="hint"><span class="for-mouse">The keys work. Click one, or type C O D E B A S H on your keyboard.</span><span class="for-touch">The keys work. Tap one.</span></p>
+        <p class="hint"><span class="wait">Loading the 3D pad</span><span class="for-mouse">The keys work. Click one, or type C O D E B A S H on your keyboard.</span><span class="for-touch">The keys work. Tap one.</span></p>
       </div>
     </div>
   </section>
@@ -172,9 +178,14 @@
 
     <section id="video" class="wrap">
       <h2>The full tour in 82 seconds</h2>
-      <video controls preload="none" playsinline poster="/media/octopad-demo-poster.jpg" width="1920" height="1080">
-        <source src="/media/octopad-demo.mp4" type="video/mp4">
-      </video>
+      <div class="player" id="player">
+        <video preload="none" playsinline width="1920" height="1080"></video>
+        <button type="button" class="cover">
+          <img src="/media/octopad-demo-poster.jpg" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+          <span class="btn">Play the video</span>
+        </button>
+        <span class="spinner" aria-hidden="true"></span>
+      </div>
     </section>
 
     <section id="build" class="wrap">

@@ -6,6 +6,7 @@ Landing page for the OctoPad macropad. Vite, three.js, plain JavaScript and CSS.
 - `index.html`: all content. `src/style.css`: styles.
 - `src/pad.js`: the 3D pad (geometry, materials, lights). Port of `octopad-motion/assets/pad3d.js`.
 - `src/main.js`: input, panel, scroll poses (`POSES`), render loop. The loop runs only while something moves.
+- `src/video.js`: the adaptive video player (hls.js). `scripts/`: builds the video stream and the loading stills.
 - `src/trigger.js`: single, double and hold logic with the firmware timings. `src/keymap.js`: default keymap.
 - `deploy/`: nginx container on the homelab behind the Cloudflare tunnel. It proxies GitHub Pages.
 - `docs/superpowers/specs/`: design.
