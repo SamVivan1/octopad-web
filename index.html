@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OctoPad, an 8-key macropad you can map to anything</title>
+<meta name="description" content="An open source 8-key macropad with an ESP32-C3 inside. 24 actions, a Home Assistant layer, USB and Bluetooth, and a native app for Windows and Linux.">
+<link rel="canonical" href="https://octopad.samvivan.my.id/">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OctoPad">
+<meta property="og:description" content="An open source 8-key macropad you can map to anything.">
+<meta property="og:url" content="https://octopad.samvivan.my.id/">
+<meta property="og:image" content="https://octopad.samvivan.my.id/media/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/geist-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#hero"><img src="/icon.svg" alt="" width="30" height="30">OctoPad</a>
+  <nav aria-label="Page">
+    <a href="#keymap">Keymap</a>
+    <a href="#build">Build one</a>
+    <a href="#video">Video</a>
+    <a class="ig" href="https://www.instagram.com/bintang.panjii/" rel="me noopener" target="_blank">Instagram</a>
+    <a class="btn small" href="#download">Download</a>
+  </nav>
+</header>
+
+<canvas id="pad" aria-hidden="true"></canvas>
+<svg id="wires" aria-hidden="true"></svg>
+
+<main id="main">
+  <section id="hero" class="stage" data-pose="hero">
+    <div class="pin">
+      <h1>OctoPad</h1>
+      <img class="fallback" src="/media/pad.png" alt="" width="1200" height="800">
+      <div class="hero-foot">
+        <p class="lead">An 8-key macropad you can map to anything. Open source, from the firmware to the desktop app.</p>
+        <div class="actions">
+          <a class="btn" href="#download">Download the app</a>
+          <a class="btn ghost" href="#video">Watch the video</a>
+        </div>
+        <p class="hint"><span class="for-mouse">The keys work. Click one, or type C O D E B A S H on your keyboard.</span><span class="for-touch">The keys work. Tap one.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="try" class="stage left" data-pose="try">
+    <div class="pin"><div class="col">
+      <h2>Three triggers on every key</h2>
+      <p>Click once, click twice or hold. Each one can run a different action, so 8 keys give you 24 slots. Try it on the pad.</p>
+      <div class="readout" aria-live="polite">
+        <strong id="r-trigger">Press a key</strong>
+        <span id="r-action">Its default action shows up here.</span>
+      </div>
+      <div class="meter" aria-hidden="true">
+        <div class="meter-track"><i id="m-fill"></i><b style="left:50%"></b><b style="left:90%"></b></div>
+        <div class="meter-text"><span style="left:50%">250 ms</span><span style="left:90%">450 ms</span></div>
+      </div>
+      <dl class="facts">
+        <div><dt>25 ms</dt><dd>Debounce. Filters switch bounce.</dd></div>
+        <div><dt>250 ms</dt><dd>Longest gap between two taps that still counts as a double click.</dd></div>
+        <div><dt>450 ms</dt><dd>Press length that counts as a hold.</dd></div>
+      </dl>
+      <p class="note">These are the pad's own default timings. You can change them in the app.</p>
+    </div></div>
+  </section>
+
+  <section id="inside" class="stage left tall" data-pose="inside">
+    <div class="pin"><div class="col">
+      <h2>What's inside</h2>
+      <p>Every switch goes to its own pin on the board. There is no matrix and no extra chip.</p>
+      <ul class="parts">
+        <li data-anchor="caps"><strong>8 keycaps</strong>Mine spell CODE BASH.</li>
+        <li data-anchor="switches"><strong>8 key switches</strong>Each wired to one GPIO, using the internal pull-ups.</li>
+        <li data-anchor="plate"><strong>Switch plate</strong>3D printed. Holds the switches in place.</li>
+        <li data-anchor="board"><strong>ESP32-C3 SuperMini</strong>USB serial and Bluetooth LE on one small board.</li>
+        <li data-anchor="body"><strong>Case</strong>3D printed. The original is a <a href="https://makerworld.com/en/models/1899311-esp32-stream-cheap-deck-ble-usb-macro-keyboard" target="_blank" rel="noopener">model by 3Z3D on MakerWorld</a>, not my design.</li>
+      </ul>
+      <p class="note">There is no battery. The pad runs from its USB cable, also when it types over Bluetooth.</p>
+    </div></div>
+  </section>
+
+  <section id="keymap" class="stage right" data-pose="keymap">
+    <div class="pin"><div class="col wide">
+      <h2>Two layers, one key to switch</h2>
+      <p>Desktop Mode runs shortcuts and system actions. Home Assistant Mode turns B2 to B8 into smart home keys. Click B1 to switch, on the pad or right here.</p>
+      <div class="app" id="app">
+        <div class="app-bar">
+          <div class="seg" role="group" aria-label="Layer">
+            <button type="button" id="l-desk" aria-pressed="true">Desktop</button>
+            <button type="button" id="l-ha" aria-pressed="false">Home Assistant</button>
+          </div>
+          <span id="led-text">Status LED on</span>
+        </div>
+        <div class="keys" id="keys"></div>
+        <div class="slots" id="slots"></div>
+      </div>
+      <p class="note">This is the default keymap. Every slot can be changed in the app, except B1, which always switches layer and computer.</p>
+    </div></div>
+  </section>
+
+  <section id="hosts" class="stage center" data-pose="hosts">
+    <div class="pin">
+      <div class="center-text">
+        <h2>One pad, two computers</h2>
+        <p>The pad stores a full keymap for each computer. Hold B1 to move between them.</p>
+        <button type="button" class="btn ghost" id="host-btn">Switch computer</button>
+      </div>
+      <div class="hosts" id="host-row" data-host="1">
+        <div class="host"><div class="screen">Host 1</div><p>Windows PC</p></div>
+        <div class="host"><div class="screen">Host 2</div><p>Linux PC</p></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="solid">
+    <section id="actions" class="wrap split">
+      <div>
+        <h2>What a key can do</h2>
+        <p>Any trigger can run one action, or several in a row with delays between them.</p>
+      </div>
+      <dl class="table">
+        <div><dt>Keyboard shortcut</dt><dd>Modifiers plus a key</dd></div>
+        <div><dt>Text</dt><dd>Types a text string</dd></div>
+        <div><dt>Media keys</dt><dd>Play, pause, next, previous</dd></div>
+        <div><dt>Volume and mute</dt><dd>Speaker volume in 5% steps</dd></div>
+        <div><dt>Mic mute</dt><dd>Toggles the microphone</dd></div>
+        <div><dt>System actions</dt><dd>Lock, terminal, screenshot</dd></div>
+        <div><dt>Launch application</dt><dd>Pick from your installed apps</dd></div>
+        <div><dt>Audio output</dt><dd>Switches the default output device</dd></div>
+        <div><dt>Script</dt><dd>Runs Bash or PowerShell</dd></div>
+        <div><dt>Delay and chain</dt><dd>Waits, or runs actions in sequence</dd></div>
+        <div><dt>Mode toggle</dt><dd>Switches between the two layers</dd></div>
+        <div><dt>Switch host</dt><dd>Moves to the other computer</dd></div>
+        <div><dt>Home Assistant</dt><dd>Calls a service or fires a webhook</dd></div>
+      </dl>
+    </section>
+
+    <section id="ha" class="wrap split">
+      <div>
+        <h2>Home Assistant without scripts</h2>
+        <p>The app talks to your Home Assistant directly. You don't need curl or a local server.</p>
+        <p class="note">Your access token is stored as plain text in the settings folder on your computer.</p>
+      </div>
+      <ol class="steps">
+        <li><strong>Connect</strong>Enter your Home Assistant URL and a long-lived access token.</li>
+        <li><strong>Pick an entity</strong>The app lists everything you can control.</li>
+        <li><strong>Pick a service</strong>Toggle, turn on, trigger, press and more.</li>
+        <li><strong>Run it</strong>Test the action from the editor, then press the key.</li>
+      </ol>
+    </section>
+
+    <section id="standalone" class="wrap split">
+      <div>
+        <h2>Close the app, keep the keys</h2>
+        <p>The pad has its own Bluetooth keyboard. About 8 seconds after the app closes, it starts running the actions you synced to it.</p>
+        <p class="note">Tested on Windows. The Linux path has not been tested yet. Needs firmware 2.8.0 or newer.</p>
+      </div>
+      <div class="pair">
+        <div><h3>Works on its own</h3><ul>
+          <li>Keyboard shortcuts</li><li>Volume and media keys</li><li>System actions</li><li>Text, up to 64 ASCII characters</li></ul></div>
+        <div><h3>Needs the app</h3><ul>
+          <li>Home Assistant</li><li>Launching applications</li><li>Multi-step sequences</li><li>Mic mute</li></ul></div>
+      </div>
+    </section>
+
+    <section id="video" class="wrap">
+      <h2>The full tour in 82 seconds</h2>
+      <video controls preload="none" playsinline poster="/media/octopad-demo-poster.jpg" width="1920" height="1080">
+        <source src="/media/octopad-demo.mp4" type="video/mp4">
+      </video>
+    </section>
+
+    <section id="build" class="wrap">
+      <div class="split">
+        <div>
+          <h2>Build your own</h2>
+          <p>My parts cost Rp95,092, about US$5, at Shopee prices in December 2026.</p>
+          <h3>You need</h3>
+          <ul class="plain">
+            <li>1 ESP32-C3 SuperMini</li>
+            <li>8 key switches with keycaps</li>
+            <li>1 USB-C cable</li>
+            <li>The printed case</li>
+          </ul>
+        </div>
+        <ol class="steps">
+          <li><strong>Print the case</strong>Get the <a href="https://makerworld.com/en/models/1899311-esp32-stream-cheap-deck-ble-usb-macro-keyboard" target="_blank" rel="noopener">model by 3Z3D on MakerWorld</a>.</li>
+          <li><strong>Wire the switches</strong>One pin per switch, the other side to ground. The pins are listed below.</li>
+          <li><strong>Flash the firmware</strong>Download it from the <a href="https://github.com/SamVivan1/octopad-firmware/releases/latest" target="_blank" rel="noopener">firmware releases</a>, or build it yourself.</li>
+          <li><strong>Install the app</strong>Plug in the pad. The app finds it by its handshake.</li>
+        </ol>
+      </div>
+      <table class="pins">
+        <caption>Wiring</caption>
+        <tbody>
+          <tr><th scope="row">Key</th><td>B1</td><td>B2</td><td>B3</td><td>B4</td><td>B5</td><td>B6</td><td>B7</td><td>B8</td><td>LED</td></tr>
+          <tr><th scope="row">GPIO</th><td>20</td><td>9</td><td>2</td><td>1</td><td>21</td><td>10</td><td>3</td><td>0</td><td>4</td></tr>
+        </tbody>
+      </table>
+      <p class="aside">Would you rather not assemble it? I can print and build one for you. Send me your model file in a <a href="https://www.instagram.com/bintang.panjii/" target="_blank" rel="noopener">DM on Instagram</a>.</p>
+    </section>
+
+    <section id="download" class="wrap split">
+      <div>
+        <h2>Download the app</h2>
+        <p>A native desktop app written in Rust. It lights up each key as you press it, and updates itself and the pad's firmware.</p>
+        <p class="note" id="version">Free and open source, MIT licensed.</p>
+      </div>
+      <ul class="downloads">
+        <li><a data-asset=".exe" href="https://github.com/SamVivan1/octopad-rs/releases/latest"><strong>Windows</strong><span>Installer, updates itself</span></a></li>
+        <li><a data-asset=".deb" href="https://github.com/SamVivan1/octopad-rs/releases/latest"><strong>Debian and Ubuntu</strong><span>.deb package, preview</span></a></li>
+        <li><a data-asset=".tar.gz" href="https://github.com/SamVivan1/octopad-rs/releases/latest"><strong>Other Linux</strong><span>.tar.gz with install script, preview</span></a></li>
+        <li><a href="https://github.com/SamVivan1/octopad-firmware/releases/latest"><strong>Pad firmware</strong><span>For the ESP32-C3</span></a></li>
+      </ul>
+    </section>
+  </div>
+
+  <section id="follow" class="stage left" data-pose="follow">
+    <div class="pin"><div class="col">
+      <h2>Follow the build</h2>
+      <p>I post about OctoPad and my other projects on Instagram. Questions are welcome there too.</p>
+      <div class="actions">
+        <a class="btn" href="https://www.instagram.com/bintang.panjii/" target="_blank" rel="me noopener">@bintang.panjii on Instagram</a>
+      </div>
+      <p class="note">Most of the code is vibe coded with AI and needs work. If something breaks, <a href="https://github.com/SamVivan1/octopad-rs/issues" target="_blank" rel="noopener">open an issue</a>.</p>
+    </div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <p>Made by Bintang Panji. Case model by <a href="https://makerworld.com/en/models/1899311-esp32-stream-cheap-deck-ble-usb-macro-keyboard" target="_blank" rel="noopener">3Z3D</a>, redrawn here for the web. Switch model by Constantino Schillebeeckx, MIT.</p>
+    <nav aria-label="Source code">
+      <a href="https://github.com/SamVivan1/octopad-rs" target="_blank" rel="noopener">Rust app</a>
+      <a href="https://github.com/SamVivan1/octopad-firmware" target="_blank" rel="noopener">Firmware</a>
+      <a href="https://github.com/SamVivan1/octopad" target="_blank" rel="noopener">Python app</a>
+      <a href="https://www.instagram.com/bintang.panjii/" target="_blank" rel="me noopener">Instagram</a>
+    </nav>
+  </div>
+</footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+import { createTrigger, HOLD_MS } from './trigger.js';
+import { KEYS, TRIGGERS, TRIGGER_NAMES, describe } from './keymap.js';
+
+const $ = (s) => document.querySelector(s);
+const root = document.documentElement;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = matchMedia('(max-width: 860px)');
+const state = { ha: false, host: 1, selected: 7 };
+let pad = null;
+
+/* ---------- keys: one path for the 3D pad, the panel and the keyboard ---------- */
+
+const keyButtons = KEYS.map((k, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = `<b>${k.id}</b><span></span>`;
+  b.addEventListener('pointerdown', (e) => { if (e.button === 0) keyDown(i, `p${e.pointerId}`); });
+  // Enter, Space and assistive technology arrive as a click without a pointer.
+  b.addEventListener('click', (e) => { if (e.detail === 0) { trigger(i, 'single'); flash(i); } });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  $('#keys').append(b);
+  return b;
+});
+
+const engines = KEYS.map((_, i) => createTrigger((kind) => trigger(i, kind)));
+const held = new Map(); // input source -> key
+let pressStart = 0;
+
+function setDown(i, on) {
+  keyButtons[i].classList.toggle('down', on);
+  if (pad) pad.keys[i].target = on ? 1 : 0;
+  wake();
+}
+function keyDown(i, source) {
+  if (held.has(source)) return;
+  held.set(source, i);
+  pressStart = performance.now();
+  engines[i].press();
+  setDown(i, true);
+}
+function keyUp(source, cancelled) {
+  const i = held.get(source);
+  if (i === undefined) return;
+  held.delete(source);
+  if (cancelled) engines[i].cancel(); else engines[i].release();
+  setDown(i, false);
+  setTimeout(() => { if (!held.size) $('#m-fill').style.transform = 'scaleX(0)'; }, 500);
+}
+function flash(i) {
+  setDown(i, true);
+  setTimeout(() => setDown(i, false), 140);
+}
+
+function trigger(i, kind) {
+  const action = describe(i, kind, state.ha);
+  $('#r-trigger').textContent = TRIGGER_NAMES[kind];
+  $('#r-action').textContent = `${KEYS[i].id}, the ${KEYS[i].letter} key. ${action || 'This slot is free by default.'}`;
+  state.selected = i;
+  renderPanel(kind);
+  if (i !== 0) return;
+  if (kind === 'single') setLayer(!state.ha);
+  if (kind === 'hold') setHost(state.host === 1 ? 2 : 1);
+}
+
+function setLayer(ha) {
+  state.ha = ha;
+  root.classList.toggle('ha-layer', ha);
+  pad?.setLayer(ha);
+  renderPanel();
+  wake();
+}
+function setHost(n) {
+  state.host = n;
+  $('#host-row').dataset.host = n;
+}
+
+function renderPanel(fired) {
+  $('#l-desk').setAttribute('aria-pressed', !state.ha);
+  $('#l-ha').setAttribute('aria-pressed', state.ha);
+  $('#led-text').textContent = state.ha ? 'Status LED off' : 'Status LED on';
+  keyButtons.forEach((b, i) => {
+    b.lastChild.textContent = !state.ha ? KEYS[i].name : i ? `HA key ${i}` : 'Desktop';
+    b.setAttribute('aria-pressed', i === state.selected);
+  });
+  $('#slots').replaceChildren(...TRIGGERS.map((t) => {
+    const row = document.createElement('div'), name = document.createElement('span'), what = document.createElement('span');
+    const action = describe(state.selected, t, state.ha);
+    name.textContent = TRIGGER_NAMES[t];
+    what.textContent = action || 'Free';
+    row.className = `${action ? '' : 'empty'} ${t === fired ? 'fired' : ''}`;
+    row.append(name, what);
+    return row;
+  }));
+}
+
+$('#l-desk').addEventListener('click', () => setLayer(false));
+$('#l-ha').addEventListener('click', () => setLayer(true));
+$('#host-btn').addEventListener('click', () => { flash(0); setHost(state.host === 1 ? 2 : 1); });
+addEventListener('pointerup', (e) => keyUp(`p${e.pointerId}`));
+addEventListener('pointercancel', (e) => keyUp(`p${e.pointerId}`, true));
+addEventListener('blur', () => [...held.keys()].forEach((s) => keyUp(s, true)));
+addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = KEYS.findIndex((k) => k.letter === e.key.toUpperCase());
+  if (i >= 0) keyDown(i, e.code);
+});
+addEventListener('keyup', (e) => keyUp(e.code));
+renderPanel();
+
+/* ---------- where the pad sits in each section ---------- */
+
+// x, y: centre in viewport fractions. w: pad width as a fraction of the viewport width, limited
+// by h, its largest width as a fraction of the viewport height. a: opacity.
+const POSES = {
+  wide: {
+    hero: { x: 0.5, y: 0.55, w: 0.46, h: 0.74, yaw: -14, tilt: 46, ex: 0, a: 1 },
+    try: { x: 0.71, y: 0.52, w: 0.42, h: 0.85, yaw: -20, tilt: 50, ex: 0, a: 1 },
+    inside: { x: 0.72, y: 0.62, w: 0.3, h: 0.55, yaw: -26, tilt: 36, ex: 1, a: 1 },
+    keymap: { x: 0.25, y: 0.52, w: 0.36, h: 0.75, yaw: 12, tilt: 52, ex: 0, a: 1 },
+    hosts: { x: 0.5, y: 0.69, w: 0.29, h: 0.6, yaw: -10, tilt: 54, ex: 0, a: 1 },
+    follow: { x: 0.71, y: 0.52, w: 0.42, h: 0.85, yaw: -24, tilt: 34, ex: 0, a: 1 },
+  },
+  narrow: {
+    hero: { x: 0.5, y: 0.46, w: 0.88, h: 0.6, yaw: -14, tilt: 50, ex: 0, a: 1 },
+    try: { x: 0.5, y: 0.28, w: 0.78, h: 0.42, yaw: -18, tilt: 50, ex: 0, a: 1 },
+    inside: { x: 0.5, y: 0.41, w: 0.6, h: 0.32, yaw: -26, tilt: 36, ex: 1, a: 1 },
+    keymap: { x: 0.5, y: 0.2, w: 0.6, h: 0.3, yaw: 8, tilt: 52, ex: 0, a: 0 },
+    hosts: { x: 0.5, y: 0.6, w: 0.62, h: 0.36, yaw: -10, tilt: 54, ex: 0, a: 1 },
+    follow: { x: 0.5, y: 0.28, w: 0.8, h: 0.42, yaw: -24, tilt: 36, ex: 0, a: 1 },
+  },
+};
+const canvas = $('#pad'), wires = $('#wires');
+const stages = [...document.querySelectorAll('[data-pose]')];
+const solid = $('.solid');
+let tops = [], solidTop = 0, vw = 1, vh = 1;
+
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+
+function measure() {
+  vw = innerWidth;
+  // The canvas box keeps its size while a phone's address bar slides away.
+  vh = canvas.clientHeight || innerHeight;
+  tops = stages.map((s) => s.getBoundingClientRect().top + scrollY);
+  solidTop = solid.getBoundingClientRect().top + scrollY;
+  pad?.resize(vw, vh);
+  wake();
+}
+
+function poseAt(y) {
+  const set = POSES[narrow.matches ? 'narrow' : 'wide'];
+  let p = set[stages[0].dataset.pose];
+  for (let i = 1; i < stages.length; i++) {
+    let t = smooth((y - (tops[i] - vh * 0.85)) / (vh * 0.75));
+    if (calm.matches) t = Math.round(t);
+    if (t <= 0) break;
+    const q = set[stages[i].dataset.pose], r = {};
+    for (const k in q) r[k] = mix(p[k], q[k], t);
+    p = r;
+  }
+  return p;
+}
+
+const parts = [...document.querySelectorAll('[data-anchor]')].map((el) => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const path = wires.appendChild(document.createElementNS(NS, 'path'));
+  const dot = wires.appendChild(document.createElementNS(NS, 'circle'));
+  dot.setAttribute('r', 4);
+  return { el: el.querySelector('strong'), name: el.dataset.anchor, path, dot };
+});
+
+function drawWires(ex) {
+  const show = !narrow.matches && ex > 0.9;
+  wires.style.opacity = show ? (ex - 0.9) * 10 : 0;
+  if (!show) return;
+  const column = $('#inside .col').getBoundingClientRect().right;
+  for (const p of parts) {
+    const box = p.el.getBoundingClientRect(), y = box.top + box.height / 2;
+    const range = document.createRange();
+    range.selectNodeContents(p.el);
+    const from = range.getBoundingClientRect().right + 14;
+    const [ax, ay] = pad.anchor(p.name);
+    p.path.setAttribute('d', `M${from} ${y}H${column + 10}L${ax} ${ay}`);
+    p.dot.setAttribute('cx', ax);
+    p.dot.setAttribute('cy', ay);
+  }
+}
+
+/* ---------- frame loop: runs only while something moves ---------- */
+
+const aim = { x: 0, y: 0 }, look = { x: 0, y: 0 };
+let running = false, last = 0;
+
+function wake() {
+  if (running) return;
+  running = true;
+  last = performance.now();
+  requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  let busy = false;
+  if (held.size) {
+    $('#m-fill').style.transform = `scaleX(${Math.min(1, (now - pressStart) / (HOLD_MS / 0.9))})`;
+    busy = true;
+  }
+  if (pad) {
+    const y = scrollY;
+    // The solid part of the page covers the canvas completely.
+    const covered = y >= solidTop && y + vh <= solidTop + solid.offsetHeight;
+    if (!covered) {
+      for (const k of ['x', 'y']) {
+        look[k] += (aim[k] - look[k]) * (1 - Math.exp(-dt * 6));
+        if (Math.abs(aim[k] - look[k]) > 0.002) busy = true;
+      }
+      const p = { ...poseAt(y) };
+      p.w = Math.min(p.w, p.h * vh / vw);
+      p.yaw += look.x * 7;
+      p.tilt += look.y * 5;
+      pad.pose(p);
+      if (pad.step(dt)) busy = true;
+      canvas.style.opacity = p.a;
+      pad.active = p.a > 0.5;
+      drawWires(p.ex);
+      if (p.a > 0.005) pad.render();
+    } else {
+      pad.active = false;
+      wires.style.opacity = 0;
+    }
+  }
+  if (busy) requestAnimationFrame(frame); else running = false;
+}
+
+addEventListener('scroll', wake, { passive: true });
+addEventListener('resize', measure);
+new ResizeObserver(measure).observe(document.body);
+
+/* ---------- 3D pad ---------- */
+
+// Links, buttons and the solid part of the page keep their own clicks.
+const blocked = (el) => !(el instanceof Element) || el.closest('a, button, video, header, .app, .solid, footer');
+
+function hover(e) {
+  if (e.pointerType !== 'mouse') return;
+  if (!calm.matches) {
+    aim.x = (e.clientX / vw) * 2 - 1;
+    aim.y = (e.clientY / vh) * 2 - 1;
+  }
+  const i = pad.active && !blocked(e.target) ? pad.pick(e.clientX, e.clientY) : -1;
+  pad.keys.forEach((k, n) => { k.hover = n === i ? 1 : 0; });
+  root.classList.toggle('on-key', i >= 0);
+  wake();
+}
+
+async function start3d() {
+  const { createPad } = await import('./pad.js');
+  pad = await createPad(canvas, { mobile: narrow.matches });
+  measure();
+  addEventListener('pointermove', hover, { passive: true });
+  addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !pad.active || blocked(e.target)) return;
+    const i = pad.pick(e.clientX, e.clientY);
+    if (i < 0) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    keyDown(i, `p${e.pointerId}`);
+  });
+  // A long press on a key is a hold, not a request for the browser's menu.
+  addEventListener('contextmenu', (e) => { if (held.size) e.preventDefault(); });
+  if (!calm.matches && scrollY < 50) KEYS.forEach((_, i) => setTimeout(() => flash(i), 350 + i * 90));
+}
+start3d().catch((err) => {
+  console.warn('3D view is not available:', err);
+  root.classList.add('no-3d');
+});
+
+/* ---------- direct links to the latest release ---------- */
+
+fetch('https://api.github.com/repos/SamVivan1/octopad-rs/releases/latest')
+  .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  .then((rel) => {
+    document.querySelectorAll('[data-asset]').forEach((a) => {
+      const file = rel.assets.find((f) => f.name.endsWith(a.dataset.asset));
+      if (file) a.href = file.browser_download_url;
+    });
+    $('#version').textContent = `Version ${rel.tag_name.replace(/^v/, '')}. Free and open source, MIT licensed.`;
+  })
+  .catch(() => {}); // the links already point at the releases page
