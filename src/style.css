@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; }
 #still { position: fixed; z-index: 1; left: 0; top: 0; width: calc(1.5 * min(46vw, 74vh)); aspect-ratio: 1; transform: translate(-50%, -50%) translate(50vw, 55vh); pointer-events: none; }
 #still img { display: block; width: 100%; height: 100%; }
 
-.fallback { display: none; }
+.fallback, .slot { display: none; }
 
 .stage { position: relative; height: 170svh; }
 .stage.tall { height: 230svh; }
@@ -194,39 +194,78 @@ footer { position: relative; z-index: 4; background: var(--black); border-top: 1
   .slots div { padding: 4px 12px; }
 }
 
-@media (max-width: 860px) {
+/* Phones, upright and on their side. The same query is in main.js (narrow) and index.html (#still). */
+@media (max-width: 860px), (max-height: 540px) {
+  :root { --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); }
   body { font-size: 17px; }
+  .top { padding-block: 10px; }
   .top nav a:not(.btn):not(.ig) { display: none; }
-  .top nav { gap: 18px; }
-  .stage, .stage.tall, #follow { height: auto; }
-  #still { width: calc(1.5 * min(88vw, 60vh)); transform: translate(-50%, -50%) translate(50vw, 46vh); }
-  .pin { position: relative; height: auto; min-height: 100svh; align-items: flex-end; padding-bottom: 48px; }
+  .top nav { gap: 6px; }
+  .ig { padding: 10px 12px; }
+  .btn.small, .seg button { min-height: 44px; }
+
+  /* The pad sits in .slot and scrolls with the page. Its width is the width of the pad. */
+  #pad { position: absolute; bottom: auto; }
+  #still, #wires { visibility: hidden; }
+  .slot { display: block; position: relative; flex: none; width: var(--w); height: calc(var(--w) * .74); margin: 28px auto 20px; }
+  #hero { --w: min(86vw, 50svh); }
+  #try { --w: min(76vw, 40svh); }
+  #inside { --w: min(58vw, 34svh); }
+  #inside .slot { height: calc(var(--w) * 1.14); margin: calc(var(--w) * .26) auto 0; }
+  #hosts { --w: min(62vw, 34svh); }
+  #follow { --w: min(74vw, 42svh); }
+  #hero .slot::before { content: ""; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%); background: url(/media/still-narrow-black.webp) center / 100% no-repeat; }
+  .is-3d #hero .slot::before { content: none; }
+  .no-3d .slot { display: none; }
+
+  .stage, .stage.tall, #hero, #follow { height: auto; }
+  .pin { position: relative; display: block; height: auto; padding: 72px var(--gutter) 0; }
   .col, .col.wide { width: 100%; }
-  /* Room for the pad, which sits in the upper part of the screen. */
-  #try .pin, #follow .pin { padding-top: 48svh; }
-  #inside .pin { padding-top: 60svh; }
-  #keymap .pin { padding-top: 96px; }
-  #hero, #hero .pin { height: 100svh; min-height: 560px; }
-  #hero .pin { padding: 104px var(--gutter) 28px; }
+  #hero .pin { display: flex; overflow-x: clip; min-height: 100svh; padding: 88px var(--gutter) 24px; }
+  #hero .slot { margin: auto; border-block: 20px solid transparent; box-sizing: content-box; }
+  #follow .pin { padding-block: 72px 56px; }
   .hero-foot { grid-template-columns: 1fr; }
-  .actions .btn { flex: 1 1 auto; }
-  .readout { margin-top: 20px; }
+  .actions .btn { flex: 1 1 auto; padding: 0 16px; }
+
+  .readout { margin: 8px 0 16px; }
   .app { padding: 12px; }
   .app-bar { flex-wrap: wrap; }
-  .keys { gap: 8px; }
-  .keys button { padding: 8px; min-height: 80px; }
-  .keys span { font-size: 13px; }
+  .keys { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .keys button { padding: 8px 5px 8px 7px; min-height: 80px; }
+  .keys span { font-size: 11.5px; letter-spacing: -.02em; }
   .slots div { grid-template-columns: 105px 1fr; padding: 7px 8px; }
-  .center .pin { justify-content: flex-start; align-items: center; }
-  .hosts { bottom: 9%; }
-  .host { width: 38vw; }
+  .center .pin { padding-top: 88px; }
+  .hosts { position: static; justify-content: space-evenly; gap: 20px; }
+  .host { width: min(40vw, 260px); }
   .split { grid-template-columns: minmax(0, 1fr); }
   .pins { font-size: 14px; }
   .pins th, .pins td { padding: 10px 2px; }
   .downloads a { flex-direction: column; gap: 2px; }
+  .downloads a:active strong { color: var(--green); }
   .downloads span { text-align: left; }
+  .foot nav { gap: 0 24px; }
+  .foot nav a { padding: 10px 0; }
 }
 @media (max-width: 420px) { .pair { gap: 20px; } }
+@media (max-width: 370px) {
+  .brand { font-size: 0; }
+  .app { margin-inline: -8px; padding: 10px; }
+  .keys { gap: 6px; }
+  .keys button { padding: 8px 4px 8px 5px; }
+  .keys span { font-size: 10.5px; letter-spacing: -.04em; }
+  .slots div { grid-template-columns: 92px 1fr; font-size: 15px; }
+}
+/* A phone on its side: text and pad next to each other. */
+@media (max-height: 540px) and (min-width: 560px) {
+  #hero { --w: min(42vw, 84svh); }
+  #hero .pin { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 32px; align-content: center; padding-top: 68px; }
+  h1 { font-size: min(13vw, 28svh); text-align: left; margin-bottom: 20px; }
+  #hero .slot { grid-area: 1 / 2 / span 2; align-self: center; }
+  #hero .hero-foot { grid-area: 2 / 1; }
+  #try, #hosts, #follow { --w: min(46vw, 62svh); }
+  #inside { --w: min(40vw, 50svh); }
+  .keys span { font-size: 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
   .cover, .wait::before { animation: none; }

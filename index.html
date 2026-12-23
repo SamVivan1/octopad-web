@@ -32,9 +32,9 @@
   </nav>
 </header>
 
-<!-- A still of the pad in the same place, shown until the 3D view is ready. -->
+<!-- A still of the pad in the same place, shown until the 3D view is ready. On phones it sits in the hero .slot. -->
 <picture id="still" aria-hidden="true">
-  <source media="(max-width: 860px)" srcset="/media/still-narrow-black.webp">
+  <source media="(max-width: 860px), (max-height: 540px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
   <img src="/media/still-wide-black.webp" alt="" width="1000" height="1000" fetchpriority="high">
 </picture>
 <canvas id="pad" aria-hidden="true"></canvas>
@@ -45,6 +45,8 @@
     <div class="pin">
       <h1>OctoPad</h1>
       <img class="fallback" src="/media/pad-black.png" alt="" width="1200" height="800">
+      <!-- .slot: the space the 3D pad takes on phones. It is hidden on wide screens. -->
+      <div class="slot"></div>
       <div class="hero-foot">
         <p class="lead">An 8-key macropad you can map to anything. Open source, from the firmware to the desktop app.</p>
         <div class="actions">
@@ -60,6 +62,7 @@
     <div class="pin"><div class="col">
       <h2>Three triggers on every key</h2>
       <p>Click once, click twice or hold. Each one can run a different action, so 8 keys give you 24 slots. Try it on the pad.</p>
+      <div class="slot"></div>
       <div class="readout" aria-live="polite">
         <strong id="r-trigger">Press a key</strong>
         <span id="r-action">Its default action shows up here.</span>
@@ -81,6 +84,7 @@
     <div class="pin"><div class="col">
       <h2>What's inside</h2>
       <p>Every switch goes to its own pin on the board. There is no matrix and no extra chip.</p>
+      <div class="slot"></div>
       <ul class="parts">
         <li data-anchor="caps"><strong>8 keycaps</strong>Mine spell CODE BASH.</li>
         <li data-anchor="switches"><strong>8 key switches</strong>Each wired to one GPIO, using the internal pull-ups.</li>
@@ -118,6 +122,7 @@
         <p>The pad stores a full keymap for each computer. Hold B1 to move between them.</p>
         <button type="button" class="btn ghost" id="host-btn">Switch computer</button>
       </div>
+      <div class="slot"></div>
       <div class="hosts" id="host-row" data-host="1">
         <div class="host"><div class="screen">Host 1</div><p>Windows PC</p></div>
         <div class="host"><div class="screen">Host 2</div><p>Linux PC</p></div>
@@ -235,6 +240,7 @@
 
   <section id="follow" class="stage left" data-pose="follow">
     <div class="pin"><div class="col">
+      <div class="slot"></div>
       <h2>Follow the build</h2>
       <p>I post about OctoPad and my other projects on Instagram. Questions are welcome there too.</p>
       <div class="actions">

@@ -6,7 +6,7 @@ import { KEYS, TRIGGERS, TRIGGER_NAMES, describe } from './keymap.js';
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const narrow = matchMedia('(max-width: 860px)');
+const narrow = matchMedia('(max-width: 860px), (max-height: 540px)');
 const state = { ha: false, host: 1, selected: 7 };
 let pad = null;
 
@@ -122,13 +122,13 @@ const POSES = {
     hosts: { x: 0.5, y: 0.69, w: 0.29, h: 0.6, yaw: -10, tilt: 54, ex: 0, a: 1 },
     follow: { x: 0.71, y: 0.52, w: 0.42, h: 0.85, yaw: -24, tilt: 34, ex: 0, a: 1 },
   },
+  // On phones the pad sits in the section's .slot, which sets its place and width.
   narrow: {
-    hero: { x: 0.5, y: 0.46, w: 0.88, h: 0.6, yaw: -14, tilt: 50, ex: 0, a: 1 },
-    try: { x: 0.5, y: 0.28, w: 0.78, h: 0.42, yaw: -18, tilt: 50, ex: 0, a: 1 },
-    inside: { x: 0.5, y: 0.41, w: 0.6, h: 0.32, yaw: -26, tilt: 36, ex: 1, a: 1 },
-    keymap: { x: 0.5, y: 0.2, w: 0.6, h: 0.3, yaw: 8, tilt: 52, ex: 0, a: 0 },
-    hosts: { x: 0.5, y: 0.6, w: 0.62, h: 0.36, yaw: -10, tilt: 54, ex: 0, a: 1 },
-    follow: { x: 0.5, y: 0.28, w: 0.8, h: 0.42, yaw: -24, tilt: 36, ex: 0, a: 1 },
+    hero: { yaw: -14, tilt: 50 },
+    try: { yaw: -18, tilt: 50 },
+    inside: { yaw: -26, tilt: 36 },
+    hosts: { yaw: -10, tilt: 54 },
+    follow: { yaw: -24, tilt: 36 },
   },
 };
 const canvas = $('#pad'), wires = $('#wires');
@@ -137,25 +137,40 @@ const solid = $('.solid');
 const still = $('#still');
 // Pinned content per section. It eases into and out of the pin instead of stopping dead.
 const pins = stages.map((s) => ({ el: s, items: [...s.querySelector('.pin').children].filter((c) => !c.matches('.fallback')), key: '', o: 1 }));
+let slots = [], pageEnd = 0;
+let drawn = ''; // the pose in the last drawn frame
 let tops = [], heights = [], solidTop = 0, solidHeight = 0, vw = 1, vh = 1;
 
 const mix = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 
 function measure() {
-  vw = innerWidth;
-  // The canvas box keeps its size while a phone's address bar slides away.
-  vh = canvas.clientHeight || innerHeight;
+  vw = document.documentElement.clientWidth;
+  // This fixed box keeps its size while a phone's address bar slides away.
+  vh = wires.clientHeight || innerHeight;
   tops = stages.map((s) => s.getBoundingClientRect().top + scrollY);
   heights = stages.map((s) => s.offsetHeight);
   solidTop = solid.getBoundingClientRect().top + scrollY;
   solidHeight = solid.offsetHeight;
+  if (narrow.matches) {
+    slots = stages.flatMap((s) => {
+      const el = s.querySelector('.slot');
+      if (!el) return [];
+      const box = el.getBoundingClientRect();
+      return [{ name: s.dataset.pose, x: box.left + box.width / 2, centre: box.top + scrollY + box.height / 2, w: box.width, h: box.height }];
+    });
+    pageEnd = document.querySelector('footer').getBoundingClientRect().bottom + scrollY;
+    canvas.style.height = `${vh}px`;
+  } else {
+    canvas.style.height = canvas.style.top = '';
+  }
+  drawn = '';
   pad?.resize(vw, vh);
   wake();
 }
 
 function poseAt(y) {
-  const set = POSES[narrow.matches ? 'narrow' : 'wide'];
+  const set = POSES.wide;
   let p = set[stages[0].dataset.pose];
   for (let i = 1; i < stages.length; i++) {
     let t = smooth((y - (tops[i] - vh * 0.85)) / (vh * 0.75));
@@ -166,6 +181,23 @@ function poseAt(y) {
     p = r;
   }
   return p;
+}
+
+// Phones: the canvas is part of the page and scrolls with it, so the pad never covers text.
+// It moves to the slot nearest the middle of the screen, and is faded out while it changes slot.
+function slotPose(y) {
+  const middle = y + vh / 2, far = (s) => Math.abs(s.centre - middle);
+  const [s, next] = [...slots].sort((a, b) => far(a) - far(b));
+  const top = Math.max(0, Math.min(s.centre - vh / 2, pageEnd - vh));
+  const arrived = calm.matches ? 1 : smooth((0.95 - (s.centre - y) / vh) / 0.4);
+  return {
+    ...POSES.narrow[s.name],
+    x: s.x / vw, y: (s.centre - top) / vh, w: s.w / vw, h: 9,
+    ex: s.name === 'inside' ? arrived : 0,
+    a: Math.min(1, (far(next) - far(s)) / (vh * 0.2)),
+    top,
+    seen: s.centre + s.h > y && s.centre - s.h < y + vh,
+  };
 }
 
 function easePins(y) {
@@ -264,21 +296,25 @@ function frame(now) {
     $('#m-fill').style.transform = `scaleX(${Math.min(1, (now - pressStart) / (HOLD_MS / 0.9))})`;
     busy = true;
   }
-  if (!pad && !root.classList.contains('no-3d')) moveStill(poseAt(glide));
+  const phone = narrow.matches;
+  if (!pad && !phone && !root.classList.contains('no-3d')) moveStill(poseAt(glide));
   if (pad) {
     // The solid part of the page covers the canvas completely.
-    const covered = y >= solidTop && y + vh <= solidTop + solidHeight;
+    const slot = phone && slotPose(y);
+    const covered = phone ? !slot.seen : y >= solidTop && y + vh <= solidTop + solidHeight;
     if (!covered) {
       for (const k of ['x', 'y']) {
         look[k] += (aim[k] - look[k]) * (1 - Math.exp(-dt * 6));
         if (Math.abs(aim[k] - look[k]) > 0.002) busy = true;
       }
-      const p = { ...poseAt(glide) };
+      const p = slot || { ...poseAt(glide) };
       p.w = Math.min(p.w, p.h * vh / vw);
       p.yaw += look.x * 7;
       p.tilt += look.y * 5;
       pad.pose(p);
-      if (pad.step(dt)) busy = true;
+      const moving = pad.step(dt);
+      if (moving) busy = true;
+      if (phone) canvas.style.top = `${p.top}px`;
       if (shown < 1) {
         shown = calm.matches ? 1 : Math.min(1, shown + dt / REVEAL);
         busy = true;
@@ -287,12 +323,15 @@ function frame(now) {
       canvas.style.opacity = p.a * smooth(shown);
       pad.active = p.a > 0.5;
       drawWires(p.ex, insidePin.o);
-      if (p.a > 0.005) pad.render();
+      // A phone scrolls the canvas itself, so most scroll frames need no new drawing.
+      const key = `${p.w} ${p.x} ${p.y} ${p.yaw} ${p.tilt} ${p.ex} ${state.ha} ${moving}`;
+      const draw = p.a > 0.005 && (moving || shown < 1 || key !== drawn);
+      if (draw) { pad.render(); drawn = key; }
       // Judge speed only on frames that follow each other, once the view has settled.
-      if (shown === 1 && raw < 250) {
+      if (draw && shown === 1 && raw < 250) {
         slow += raw;
         if (++frames === 30) {
-          if (slow / frames > 22) pad.lower();
+          if (slow / frames > 22) { pad.lower(); drawn = ''; busy = true; }
           slow = frames = 0;
         }
       }
@@ -316,13 +355,15 @@ new ResizeObserver(measure).observe(document.body);
 // Links, buttons and the solid part of the page keep their own clicks.
 const blocked = (el) => !(el instanceof Element) || el.closest('a, button, video, header, .app, .solid, footer');
 
+const pickAt = (e) => pad.pick(e.clientX, e.clientY - canvas.getBoundingClientRect().top);
+
 function hover(e) {
   if (e.pointerType !== 'mouse') return;
   if (!calm.matches) {
     aim.x = (e.clientX / vw) * 2 - 1;
     aim.y = (e.clientY / vh) * 2 - 1;
   }
-  const i = pad.active && !blocked(e.target) ? pad.pick(e.clientX, e.clientY) : -1;
+  const i = pad.active && !blocked(e.target) ? pickAt(e) : -1;
   pad.keys.forEach((k, n) => { k.hover = n === i ? 1 : 0; });
   root.classList.toggle('on-key', i >= 0);
   wake();
@@ -337,7 +378,7 @@ async function start3d() {
   addEventListener('pointermove', hover, { passive: true });
   addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || !pad.active || blocked(e.target)) return;
-    const i = pad.pick(e.clientX, e.clientY);
+    const i = pickAt(e);
     if (i < 0) return;
     if (e.pointerType === 'mouse') e.preventDefault();
     keyDown(i, `p${e.pointerId}`);

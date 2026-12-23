@@ -19,4 +19,4 @@ Landing page for the OctoPad macropad. Vite, three.js, plain JavaScript and CSS.
 - Main links: the app download, and Instagram @bintang.panjii.
 
 ## Loop
-`npm test`, `npm run build`, then `npm run preview` and check 1440x900 and 390x844. Pushing `main` deploys.
+`npm test`, `npm run build`, then `npm run preview` and check 1440x900, 390x844, 320x568 and 844x390. Pushing `main` deploys.

@@ -8,9 +8,9 @@ from playwright.sync_api import sync_playwright
 
 out = Path(__file__).parent.parent / "public" / "media"
 HIDE = "body::before, body > *:not(#pad) { visibility: hidden !important } html, body { background: transparent !important }"
-# name, viewport, pad centre and pad width in px (from POSES.hero in main.js)
+# name, viewport, pad centre and pad width in px (from POSES.hero in main.js). On phones the hero .slot gives both.
 SHOTS = [("wide", (1440, 900), (.5, .55), lambda w, h: min(.46 * w, .74 * h)),
-         ("narrow", (390, 844), (.5, .46), lambda w, h: min(.88 * w, .6 * h))]
+         ("narrow", (390, 844), None, None)]
 with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge", args=["--use-angle=d3d11"])
     for name, (w, h), (cx, cy), width in SHOTS:
@@ -20,6 +20,9 @@ with sync_playwright() as p:
         g.wait_for_timeout(2500)
         g.add_style_tag(content=HIDE)
         im = Image.open(io.BytesIO(g.screenshot(omit_background=True))).convert("RGBA")
+        if not width:
+            box = g.evaluate("(() => { const b = document.querySelector('#hero .slot').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, b.width] })()")
+            cx, cy, width = box[0] / w, box[1] / h, lambda *_: box[2]
         side = 1.5 * width(w, h) * 2
         x, y = cx * w * 2 - side / 2, cy * h * 2 - side / 2
         if name == "wide":
