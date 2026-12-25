@@ -1,0 +1,85 @@
+{
+  "appVersion": "0.1.100",
+  "appBaseVersion": "0.1",
+  "appCommitCount": 100,
+  "appCommit": "5c4e4ad",
+  "appLatestTag": "v0.1.96",
+  "firmwareVersion": "2.10.1",
+  "firmwareCommit": "67e88f7",
+  "protocolVersion": 2,
+  "configSchemaVersion": 3,
+  "pinout": [
+    20,
+    9,
+    2,
+    1,
+    21,
+    10,
+    3,
+    0
+  ],
+  "timings": {
+    "debounceMs": 25,
+    "clickMs": 250,
+    "holdMs": 450
+  },
+  "actionKinds": [
+    {
+      "id": "none",
+      "label": "None / Off"
+    },
+    {
+      "id": "shortcut",
+      "label": "Keyboard Shortcut"
+    },
+    {
+      "id": "text",
+      "label": "Text / Auto String"
+    },
+    {
+      "id": "media",
+      "label": "Media Control"
+    },
+    {
+      "id": "audio_output",
+      "label": "Audio Output (Switch)"
+    },
+    {
+      "id": "monitor_input",
+      "label": "Monitor Input (DDC/CI)"
+    },
+    {
+      "id": "launch_app",
+      "label": "Launch Application"
+    },
+    {
+      "id": "system_action",
+      "label": "System Action (Preset)"
+    },
+    {
+      "id": "bash_script",
+      "label": "Script / Command"
+    },
+    {
+      "id": "home_assistant",
+      "label": "Home Assistant (Native)"
+    },
+    {
+      "id": "ha_webhook",
+      "label": "HA Webhook"
+    },
+    {
+      "id": "delay",
+      "label": "Delay / Wait"
+    },
+    {
+      "id": "mode_toggle",
+      "label": "Toggle Mode (Layer)"
+    },
+    {
+      "id": "host_switch",
+      "label": "Switch Host"
+    }
+  ],
+  "updatedAt": "2026-12-25"
+}

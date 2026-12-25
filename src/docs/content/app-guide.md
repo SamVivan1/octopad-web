@@ -1,0 +1,121 @@
+The desktop app (`octopad-rs`) is built with Rust and GPUI. It mirrors live key presses from the pad, manages both layers and host slots, runs desktop and Home Assistant actions, and updates both itself and the pad firmware.
+
+## Pages and keyboard shortcuts
+
+The sidebar switches between three top-level pages:
+
+- **Buttons** (`1`): select keys, switch between Desktop and Home Assistant layers, edit single/double/hold triggers, and test actions.
+- **Profiles** (`2`): save the current layout, apply built-in presets, save custom presets, and import/export JSON profiles.
+- **Settings** (`3`): tabbed view containing **General**, **Pad**, **Monitor**, **Home Assistant**, **Updates**, and **Console**.
+
+Key workflow features in the **Buttons** page:
+
+- **Press to locate:** pressing a key on the physical pad selects and lights it up in the editor.
+- **Layer indicator:** if the physical pad is on a different layer than the one you are viewing, the app alerts you instead of silently showing the wrong layer.
+- **Keyboard navigation:** select keys and jump between pages from the keyboard.
+- **Copy, swap, and clear:** right-click or use the key actions menu to duplicate, swap, or reset a key's triggers, and jump directly to a trigger from its status dot.
+- **Action editor:** choose from a searchable list of action kinds, record keyboard shortcuts by pressing them directly, test an action immediately, and undo edits.
+- **App-only badges:** actions that cannot run in standalone mode (such as Home Assistant, launch app, or multi-step sequences) are marked so you know they require the app running.
+
+## Profiles and presets
+
+- **Save:** persists your changes to `config.json` and syncs the action table to the pad over USB if connected.
+- **Save as preset:** stores the active profile in `presets/<slug>.json`.
+- **Built-in presets:**
+  1. `Default (Desktop and Native HA)`: system actions on B2 to B7, shortcuts on B8, empty HA slots.
+  2. `Windows Productivity`: terminal, screenshot, lock screen, and VS Code launcher.
+  3. `Media and Streaming`: play/pause, volume, and mute controls.
+- **Import / Export:** uses native file dialogs and matches the JSON schema of the earlier Python app. The machine-local `hostSlot` is never overwritten by an import or preset.
+
+## Input link policies
+
+In **Settings > Pad**, choose which transport is allowed to trigger actions:
+
+| Policy | Behavior |
+| :--- | :--- |
+| **Auto** | Uses USB when connected and falls back to Bluetooth when unplugged. |
+| **Wired** | Runs presses received over USB serial only. |
+| **Bluetooth** | Runs presses received over BLE only. |
+
+Because the pad can be reachable over both links at once, `LinkManager` drops duplicate presses arriving on the second link within a **300 ms** window so a single tap never fires twice.
+
+## Two computers (Host 1 and Host 2)
+
+The pad stores two complete keymaps in flash, one per paired computer. Editing a key on Linux never overwrites the Windows keymap.
+
+1. Pair the first computer and confirm its slot in **Settings > Pad** is **Host 1**.
+2. Hold **B1** on the pad. It switches to **Host 2** and opens a pairing window.
+3. Pair the second computer, set its app to **Host 2**, and sync.
+4. Hold **B1** (or trigger a `host_switch` action on another key) to switch computers. The inactive computer keeps its bond but drops its live link until you switch back.
+5. Run `FORGET` in **Settings > Console** to clear all bonds and both host slots when you want to re-pair from scratch.
+
+While a host slot is empty, any computer may pair into it. Once paired, only that bonded computer can claim that slot.
+
+## Configuration folder
+
+Settings live in one folder shared with the earlier Python app:
+
+| Platform | Path |
+| :--- | :--- |
+| Windows | `%APPDATA%\OctoPad` |
+| Linux | `~/.config/octopad` |
+
+| File | Contents |
+| :--- | :--- |
+| `config.json` | Active profile: schema v3, both layers, 8 keys, and timings. |
+| `presets/*.json` | Saved custom presets. |
+| `ha_config.json` | Home Assistant URL, plain-text access token, and cache settings. |
+| `ha_entities_cache.json` | Cached list of controllable Home Assistant entities. |
+| `ui.json` | Machine-local UI state, including `monitorAutoSwitch` settings. |
+| `pad_usb_serial` | USB serial number of the remembered OctoPad. |
+| `update.json` | App and firmware update check bookkeeping. |
+
+> [!TIP]
+> Do not run the Python and Rust apps at the same time while editing settings, or one may overwrite the other's changes to `config.json`.
+
+### Config compatibility rules
+
+- **Schema version 3:** older configs are migrated automatically when loaded.
+- **Byte-order preservation:** `serde_json` runs with `preserve_order` and fields match Python's order so untouched files round-trip cleanly.
+- **Trigger slot shapes:** untouched legacy single-object slots stay objects (`{...}`); edited slots are written as lists (`[...]`).
+- **Unknown fields preserved:** newer action fields are kept intact instead of being stripped on save.
+- **Dirty comparison:** `activeModeIndex`, `activePreset`, and `hostSlot` are excluded from dirty tracking (`signature_eq`).
+- **Atomic writes:** saves write to a temporary file and rename into place so a crash cannot truncate `config.json`.
+
+## Software architecture
+
+`octopad-rs` enforces a strict boundary between rules and rendering:
+
+```text
++----------------------------------+
+|          octopad-app             |
+|  GPUI window, pages, theme, tray |
++--------^----------------|--------+
+         | Snapshot       | Command
+         | + Event        v
++----------------------------------+
+|          octopad-core            |
+|  config, protocol, link, storage |
+|  firmware, actions, ha, update   |
++----------------------------------+
+```
+
+- `octopad-core` owns every rule and runs on a dedicated worker thread. No UI crate may appear in its `Cargo.toml`.
+- `octopad-app` renders immutable `Arc<Snapshot>` values and sends `Command` messages over a non-blocking channel. It never reads config files or opens serial/BLE ports directly.
+- One-off notifications (console lines, toasts, errors, export results) travel as `Event` values so repaints never replay them.
+- Unimplemented commands honestly emit `Event::Unsupported { command }` instead of faking success.
+- OS-specific code lives under `octopad-core/src/platform/` (`windows/`, `linux/`, `fallback.rs`) and `octopad-app/src/shell/`. On Linux, closing the window closes and reopens it on the same `OctoPadApp` state because Wayland cannot hide windows to the tray.
+
+### Module map (`octopad-core`)
+
+| Module | Responsibility |
+| :--- | :--- |
+| `config` | Schema v3 types, defaults, normalization, migrations, presets, `Action::KINDS`. |
+| `protocol` | Line parsers (`HELLO`, `INFO`, `HOST:OK`, button events) and command builders. |
+| `link` | Transport policy arbitration and 300 ms duplicate suppression. |
+| `firmware` | `ACT2` encoding, USB HID usage codes, and per-host sync payload generation. |
+| `actions` | Action execution engine, chaining, delays, scripts, and monitor switching. |
+| `ha` | Home Assistant REST API client, entity scanning, and webhook caller. |
+| `update` | Signed update feeds (`latest.json`, `firmware.json`), checksums, USB and BLE OTA. |
+| `storage` | Shared config paths, atomic JSON persistence, `ui.json`, preset slugs. |
+| `platform` | OS integrations for input injection, audio, apps, and DDC/CI monitor control. |

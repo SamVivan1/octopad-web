@@ -1,0 +1,59 @@
+Current documented baseline across the OctoPad repositories (synced automatically by `scripts/sync-docs.mjs` into `src/docs/versions.json`):
+
+| Component | Documented version | Commit / Tag | Details |
+| :--- | :--- | :--- | :--- |
+| **Desktop app (`octopad-rs`)** | `0.1.100` (latest tag `v0.1.96`) | `5c4e4ad` | Patch number equals commit count on `main`. |
+| **Firmware (`octopad-firmware`)** | `2.10.1` | `67e88f7` | Tag-driven signed release (`v2.10.1`). |
+| **Protocol** | `proto=2` | `docs/protocol.md` | Line protocol with additive `CAPS:` handshake. |
+| **Config schema** | `schemaVersion: 3` | `config.rs` | Shared with the earlier Python app. |
+
+> [!NOTE]
+> The sidebar version card also checks the GitHub Releases API live when reachable, so published release tags appear automatically.
+
+## Signed release feeds
+
+App and firmware updates use separate signed feeds so a compromised app release cannot sign firmware:
+
+| Feed | Carries | Signing key ID |
+| :--- | :--- | :--- |
+| `octopad-rs/releases/latest/download/latest.json` | Windows installer, Linux `.deb`, Linux `.tar.gz` | `rust-app-2026` |
+| `octopad-firmware/releases/latest/download/firmware.json` | Signed ESP32-C3 `.bin` image | `fw-2027` |
+
+## Recent `octopad-rs` updates
+
+- **Linux CSD and window polish (`5c4e4ad`, `d74e2df`):** fixed title bar drag, double-click, and window menu on Linux CSD; added rounded Linux window corners.
+- **DDC/CI monitor input switching (`d74e2df`, `65ef556`):** added `monitor_input` action (VCP `0x60`) with native Win32 `dxva2` and Linux `ddcutil` backends, plus machine-local auto-switching (`monitorAutoSwitch` in `ui.json`).
+- **Linux `.deb` self-updates (`48c6119` / `m8-27`):** installed `.deb` builds update themselves via `pkexec apt-get install` after checksum and signature verification.
+- **UI and editor improvements (`v0.1.80` to `v0.1.96`):**
+  - Embedded icons and menus kept inside viewport bounds (`m8-26`).
+  - Console and Updates moved into a tabbed Settings page (`m8-25`).
+  - Layer-mismatch alert when the pad and window are on different layers (`m8-24`).
+  - Keyboard navigation for selecting keys and pages (`m8-23`).
+  - Copy, swap, and clear keys; open a trigger from its status dot (`m8-22`).
+  - Press a key on the physical pad to locate it in the editor (`m8-21`).
+  - Visual markers for actions that require the app running (`m8-20`).
+  - Test an action directly from the editor and undo edits (`m8-19`).
+  - Searchable action kind picker (`m8-18`) and empty starting rows (`m8-17`).
+  - Press-to-record keyboard shortcuts (`m8-16`).
+  - Safe unsaved-edit guards (`m8-15`), live press mirroring (`m8-14`), B1 lock (`m8-13`), automatic keymap sync (`m8-12`), and update notifications (`m8-11`).
+
+## Recent `octopad-firmware` updates
+
+- **`v2.10.1` (`67e88f7`):** B1 is fixed as the pad's own control (single toggles layer, double blinks 1x for Host 1 or 2x for Host 2, hold switches host).
+- **`v2.10.0` (`076cdd8`, `72dba70`, `66fbd72`):** added the `CAPS:` handshake, `padtype` capability for typing locked-session text/shortcuts over BLE HID, and `capson=` reporting with `|` separator in `INFO`. Stale grants drop on `WHO` or app disconnect.
+- **`v2.9.3` (`8b4d309`, `9f7e45d`):** rotated firmware signing key to `fw-2027` and added tag-driven signed manifest release workflow.
+- **`v2.8.0`:** introduced standalone HID mode with USB action table sync (`ACT2` / `ACTCLR` / `ACTSAVE`) and 8-second `PING` presence timeout.
+
+## Keeping docs up to date
+
+Every feature change in `octopad-rs` or `octopad-firmware` updates these docs in the same pass:
+
+```sh
+cd octopad-web
+npm run docs:sync     # refresh src/docs/versions.json from sibling repos
+npm run docs:check    # fail if versions, pinout, timings, or action kinds drifted
+npm test              # validate markdown, links, zero em dashes, and coverage
+npm run build         # build both / and /docs/
+```
+
+`npm run docs:check` compares `appVersion`, `appCommit`, `firmwareVersion`, `firmwareCommit`, `protocolVersion`, `configSchemaVersion`, `pinout`, `timings`, and `actionKinds` against the live sibling repositories so silent documentation drift is caught immediately.

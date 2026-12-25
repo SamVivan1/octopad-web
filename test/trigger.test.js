@@ -41,7 +41,10 @@ test('a cancelled press fires nothing', (t) => {
 test('keymap: eight keys, B1 switches layer and host, layers differ', () => {
   assert.equal(KEYS.map((k) => k.letter).join(''), 'CODEBASH');
   assert.equal(describe(0, 'single', false), 'Switch to Home Assistant Mode');
+  assert.equal(describe(0, 'double', false), 'Show active host (LED blinks 1x or 2x)');
   assert.equal(describe(0, 'hold', false), 'Switch computer');
+  assert.equal(describe(0, 'double', true), 'Show active host (LED blinks 1x or 2x)');
+  assert.equal(describe(0, 'hold', true), 'Switch computer');
   assert.equal(describe(1, 'single', false), 'Open terminal');
   assert.equal(describe(1, 'single', true), 'Home Assistant key 1');
   assert.equal(describe(1, 'double', false), null);

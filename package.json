@@ -7,7 +7,9 @@
     "dev": "vite --port 5180",
     "build": "vite build",
     "preview": "vite preview --port 5181",
-    "test": "node --test"
+    "test": "node --test",
+    "docs:sync": "node scripts/sync-docs.mjs",
+    "docs:check": "node scripts/sync-docs.mjs --check"
   },
   "dependencies": {
     "hls.js": "^1.7.5",
