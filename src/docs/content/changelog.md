@@ -2,7 +2,7 @@ Current documented baseline across the OctoPad repositories (synced automaticall
 
 | Component | Documented version | Commit / Tag | Details |
 | :--- | :--- | :--- | :--- |
-| **Desktop app (`octopad-rs`)** | `0.1.100` (latest tag `v0.1.96`) | `5c4e4ad` | Patch number equals commit count on `main`. |
+| **Desktop app (`octopad-rs`)** | `1.0.0` | `Cargo.toml` / `v*.*.*` | Tag-driven SemVer 2.0 release (`scripts/set_version.py`). |
 | **Firmware (`octopad-firmware`)** | `2.10.1` | `67e88f7` | Tag-driven signed release (`v2.10.1`). |
 | **Protocol** | `proto=2` | `docs/protocol.md` | Line protocol with additive `CAPS:` handshake. |
 | **Config schema** | `schemaVersion: 3` | `config.rs` | Shared with the earlier Python app. |
@@ -21,8 +21,9 @@ App and firmware updates use separate signed feeds so a compromised app release 
 
 ## Recent `octopad-rs` updates
 
+- **`1.0.0` versioning and naming cleanup:** switched to strict tag-driven SemVer 2.0 (`scripts/set_version.py`, separate `ci.yml` and `release.yml` workflows), renamed the executable from `octopad-app` to `octopad` (keeping a `/usr/bin/octopad-app` compatibility symlink on Linux), changed the default Windows install folder to `%LOCALAPPDATA%\Programs\OctoPad`, and refreshed the app and system tray icons.
 - **Linux dock and overview icon fix:** set `app_id: Some("octopad")` in `WindowOptions`, aligned `StartupWMClass=octopad` in `octopad.desktop`, and refreshed icon/desktop caches on install so Wayland and X11 docks display the OctoPad icon.
-- **On-screen HUD (`osd` and 2x4 cheat sheet):** added a minimalist icon-led OSD pill (236x44 px) for actions, host switches, presets, and errors, plus a compact 2x4 layer cheat-sheet overlay (464x196 px) with smooth enter/update/exit animations. Both follow the user's chosen screen position, remove decorative chrome, and never show raw `text` payloads. Triggered on layer switch, `Ctrl+/`, tray menu, or `octopad-app --cheat-sheet`. Settings are stored per machine in `ui.json` under `hud`. Linux uses Wayland layer-shell when supported, transparent XWayland GTK3 popup windows with crisp Cairo vector icons on GNOME Wayland (falling back to `notify-send -u normal` if XWayland is unavailable), and X11 popups; Windows uses topmost non-activating tool windows positioned within the visible workarea.
+- **On-screen HUD (`osd` and 2x4 cheat sheet):** added a minimalist icon-led OSD pill (236x44 px) for actions, host switches, presets, and errors, plus a compact 2x4 layer cheat-sheet overlay (464x196 px) with smooth enter/update/exit animations. Both follow the user's chosen screen position, remove decorative chrome, and never show raw `text` payloads. Triggered on layer switch, `Ctrl+/`, tray menu, or `octopad --cheat-sheet`. Settings are stored per machine in `ui.json` under `hud`. Linux uses Wayland layer-shell when supported, transparent XWayland GTK3 popup windows with crisp Cairo vector icons on GNOME Wayland (falling back to `notify-send -u normal` if XWayland is unavailable), and X11 popups; Windows uses topmost non-activating tool windows positioned within the visible workarea.
 - **Linux CSD and window polish (`5c4e4ad`, `d74e2df`):** fixed title bar drag, double-click, and window menu on Linux CSD; added rounded Linux window corners.
 - **DDC/CI monitor input switching (`d74e2df`, `65ef556`):** added `monitor_input` action (VCP `0x60`) with native Win32 `dxva2` and Linux `ddcutil` backends, plus machine-local auto-switching (`monitorAutoSwitch` in `ui.json`).
 - **Linux `.deb` self-updates (`48c6119` / `m8-27`):** installed `.deb` builds update themselves via `pkexec apt-get install` after checksum and signature verification.

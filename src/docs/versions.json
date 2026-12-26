@@ -1,9 +1,7 @@
 {
-  "appVersion": "0.1.103",
-  "appBaseVersion": "0.1",
-  "appCommitCount": 103,
-  "appCommit": "ad06bfa",
-  "appLatestTag": "v0.1.96",
+  "appVersion": "1.0.0",
+  "appCommit": "4a404de",
+  "appLatestTag": "v1.0.0",
   "firmwareVersion": "2.10.1",
   "firmwareCommit": "56581b4",
   "protocolVersion": 2,

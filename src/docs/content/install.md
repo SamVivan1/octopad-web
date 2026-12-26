@@ -53,7 +53,7 @@ If an action needs a missing helper tool, the app reports which package is missi
 Start the app minimized to the system tray with:
 
 ```sh
-octopad-app --hidden
+octopad --hidden
 ```
 
 The Linux installer creates an autostart entry that passes `--hidden` automatically.

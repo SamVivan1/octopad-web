@@ -10,8 +10,6 @@ const versionsPath = resolve(webRoot, 'src/docs/versions.json');
 
 const REQUIRED_FIELDS = [
   'appVersion',
-  'appBaseVersion',
-  'appCommitCount',
   'appCommit',
   'appLatestTag',
   'firmwareVersion',
@@ -66,13 +64,9 @@ function validateVersionsSchema(data) {
 
 function parseLiveData() {
   const cargoToml = readFileSync(resolve(rsRoot, 'Cargo.toml'), 'utf8');
-  const baseMatch = cargoToml.match(/^version\s*=\s*"(\d+\.\d+)\.\d+"/m);
-  if (!baseMatch) throw new Error('Could not parse workspace major.minor version from octopad-rs/Cargo.toml');
-  const appBaseVersion = baseMatch[1];
-
-  const appCommitCount = Number.parseInt(git(rsRoot, ['rev-list', '--count', 'HEAD']), 10);
-  if (!Number.isInteger(appCommitCount)) throw new Error('Could not parse commit count from octopad-rs');
-  const appVersion = `${appBaseVersion}.${appCommitCount}`;
+  const versionMatch = cargoToml.match(/^version\s*=\s*"(\d+\.\d+\.\d+)"/m);
+  if (!versionMatch) throw new Error('Could not parse workspace SemVer version from octopad-rs/Cargo.toml');
+  const appVersion = versionMatch[1];
   const appCommit = git(rsRoot, ['rev-parse', '--short', 'HEAD']);
   const appLatestTag = git(rsRoot, ['describe', '--tags', '--abbrev=0']);
 
@@ -118,8 +112,6 @@ function parseLiveData() {
 
   return {
     appVersion,
-    appBaseVersion,
-    appCommitCount,
     appCommit,
     appLatestTag,
     firmwareVersion,

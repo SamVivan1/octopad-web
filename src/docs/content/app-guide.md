@@ -28,7 +28,7 @@ Controls:
 
 - Press **`Ctrl+/`** inside the OctoPad window, or pick **Show Cheat Sheet (`Ctrl+/`)** in the **Menu** dropdown.
 - Choose **Show cheat sheet** from the system tray menu.
-- Run **`octopad-app --cheat-sheet`** from an OS global keyboard shortcut to toggle the cheat sheet on the running instance.
+- Run **`octopad --cheat-sheet`** from an OS global keyboard shortcut to toggle the cheat sheet on the running instance.
 - Configure toggles, screen position (six corners/edges), durations, and preview buttons in **Settings > General > On-screen HUD**.
 
 Platform notes:
