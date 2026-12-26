@@ -17,6 +17,28 @@ Key workflow features in the **Buttons** page:
 - **Action editor:** choose from a searchable list of action kinds, record keyboard shortcuts by pressing them directly, test an action immediately, and undo edits.
 - **App-only badges:** actions that cannot run in standalone mode (such as Home Assistant, launch app, or multi-step sequences) are marked so you know they require the app running.
 
+## On-screen HUD
+
+OctoPad can display two lightweight overlays while you work, even when the main window is minimized to the tray:
+
+- **Action & status OSD:** a minimalist floating pill (236x44 px) at your chosen screen position with a semantic icon, a single sentence-case status line, and a quiet key hint (`B4`, `B4 2x`, `B4` hold) only when triggered by a pad key. Rapid actions replace the pill immediately with a subtle settle pulse and reset its timer (identical consecutive presses show a quiet repeat count like `x2`, `x3`). Slides and fades smoothly in and out. Raw `text` action payloads are never shown (they appear as `Text typed` or the key label).
+- **Quick 2x4 cheat sheet:** a compact tactile keycap grid (464x196 px) placed at your chosen screen position with the OctoPad mark, layer name, action icons for each key, dimmed slots for unbound keys, and smooth enter/exit motion. It opens automatically for a few seconds when the pad switches layers (if enabled), and raw `text` payloads are shown only as `Text`.
+
+Controls:
+
+- Press **`Ctrl+/`** inside the OctoPad window, or pick **Show Cheat Sheet (`Ctrl+/`)** in the **Menu** dropdown.
+- Choose **Show cheat sheet** from the system tray menu.
+- Run **`octopad-app --cheat-sheet`** from an OS global keyboard shortcut to toggle the cheat sheet on the running instance.
+- Configure toggles, screen position (six corners/edges), durations, and preview buttons in **Settings > General > On-screen HUD**.
+
+Platform notes:
+
+- On **Linux Wayland** compositors that support `zwlr_layer_shell_v1`, overlays render on the compositor overlay layer. On compositors without layer-shell (such as GNOME Wayland), overlays render as transparent XWayland GTK3 popup windows (`WindowType::Popup`) at the exact chosen corner inside the primary monitor workarea, without stealing focus even when the main window is closed to the tray. If XWayland (`DISPLAY`) is unavailable, background OSD pills fall back to `notify-send` (`-u normal`).
+- On **Linux X11**, overlays use notification popup windows.
+- On **Windows**, overlays use topmost non-activating tool windows (`WS_EX_TOPMOST`, `WS_EX_NOACTIVATE`, `WS_EX_TOOLWINDOW`), and the OSD pill is click-through (`WS_EX_TRANSPARENT`).
+
+All HUD preferences are stored per machine under the `hud` key in **`ui.json`**, never in the shared `config.json`.
+
 ## Profiles and presets
 
 - **Save:** persists your changes to `config.json` and syncs the action table to the pad over USB if connected.
@@ -66,7 +88,7 @@ Settings live in one folder shared with the earlier Python app:
 | `presets/*.json` | Saved custom presets. |
 | `ha_config.json` | Home Assistant URL, plain-text access token, and cache settings. |
 | `ha_entities_cache.json` | Cached list of controllable Home Assistant entities. |
-| `ui.json` | Machine-local UI state, including `monitorAutoSwitch` settings. |
+| `ui.json` | Machine-local UI state, including theme, `followPad`, `monitorAutoSwitch`, and `hud` settings. |
 | `pad_usb_serial` | USB serial number of the remembered OctoPad. |
 | `update.json` | App and firmware update check bookkeeping. |
 
