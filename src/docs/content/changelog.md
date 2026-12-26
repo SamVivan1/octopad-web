@@ -21,6 +21,7 @@ App and firmware updates use separate signed feeds so a compromised app release 
 
 ## Recent `octopad-rs` updates
 
+- **Linux dock and overview icon fix:** set `app_id: Some("octopad")` in `WindowOptions`, aligned `StartupWMClass=octopad` in `octopad.desktop`, and refreshed icon/desktop caches on install so Wayland and X11 docks display the OctoPad icon.
 - **On-screen HUD (`osd` and 2x4 cheat sheet):** added a minimalist icon-led OSD pill (236x44 px) for actions, host switches, presets, and errors, plus a compact 2x4 layer cheat-sheet overlay (464x196 px) with smooth enter/update/exit animations. Both follow the user's chosen screen position, remove decorative chrome, and never show raw `text` payloads. Triggered on layer switch, `Ctrl+/`, tray menu, or `octopad-app --cheat-sheet`. Settings are stored per machine in `ui.json` under `hud`. Linux uses Wayland layer-shell when supported, transparent XWayland GTK3 popup windows with crisp Cairo vector icons on GNOME Wayland (falling back to `notify-send -u normal` if XWayland is unavailable), and X11 popups; Windows uses topmost non-activating tool windows positioned within the visible workarea.
 - **Linux CSD and window polish (`5c4e4ad`, `d74e2df`):** fixed title bar drag, double-click, and window menu on Linux CSD; added rounded Linux window corners.
 - **DDC/CI monitor input switching (`d74e2df`, `65ef556`):** added `monitor_input` action (VCP `0x60`) with native Win32 `dxva2` and Linux `ddcutil` backends, plus machine-local auto-switching (`monitorAutoSwitch` in `ui.json`).
