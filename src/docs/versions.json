@@ -1,7 +1,7 @@
 {
-  "appVersion": "1.0.0",
-  "appCommit": "4a404de",
-  "appLatestTag": "v1.0.0",
+  "appVersion": "1.1.0",
+  "appCommit": "21404bd",
+  "appLatestTag": "v1.1.0",
   "firmwareVersion": "2.10.1",
   "firmwareCommit": "56581b4",
   "protocolVersion": 2,
@@ -79,5 +79,5 @@
       "label": "Switch Host"
     }
   ],
-  "updatedAt": "2026-12-26"
+  "updatedAt": "2026-12-27"
 }

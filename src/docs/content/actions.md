@@ -15,7 +15,7 @@ This table matches `Action::KINDS` in `octopad-rs/crates/octopad-core/src/config
 | `launch_app` | Launch Application | Launches an app picked from installed applications. | No |
 | `system_action` | System Action (Preset) | Runs one of the 10 built-in system presets below. | Partial (see table) |
 | `bash_script` | Script / Command | Runs a Bash script (Linux) or PowerShell script (Windows). | No |
-| `home_assistant` | Home Assistant (Native) | Calls a Home Assistant service on a selected entity. | No |
+| `home_assistant` | Home Assistant (Native) | Calls a Home Assistant service on a selected entity, with optional `data` parameters. | No |
 | `ha_webhook` | HA Webhook | Sends an HTTP POST to a Home Assistant webhook URL. | No |
 | `delay` | Delay / Wait | Pauses before running the next action in a chain. | No |
 | `mode_toggle` | Toggle Mode (Layer) | Switches between Desktop Mode and Home Assistant Mode. | Handled locally on B1 |
