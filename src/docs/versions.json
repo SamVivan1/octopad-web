@@ -1,6 +1,6 @@
 {
   "appVersion": "1.1.1",
-  "appCommit": "d97dfcb",
+  "appCommit": "204c935",
   "appLatestTag": "v1.1.1",
   "firmwareVersion": "2.10.1",
   "firmwareCommit": "2cd838b",
@@ -35,6 +35,10 @@
       "label": "Text / Auto String"
     },
     {
+      "id": "clipboard_paste",
+      "label": "Paste Text (Clipboard)"
+    },
+    {
       "id": "media",
       "label": "Media Control"
     },
@@ -47,8 +51,16 @@
       "label": "Monitor Input (DDC/CI)"
     },
     {
+      "id": "monitor_brightness",
+      "label": "Monitor Brightness / Contrast"
+    },
+    {
       "id": "launch_app",
       "label": "Launch Application"
+    },
+    {
+      "id": "open_url",
+      "label": "Open URL / Deep Link"
     },
     {
       "id": "system_action",
@@ -65,6 +77,10 @@
     {
       "id": "ha_webhook",
       "label": "HA Webhook"
+    },
+    {
+      "id": "http_request",
+      "label": "HTTP Request"
     },
     {
       "id": "delay",
