@@ -2,6 +2,7 @@ import Lenis from 'lenis';
 import { setupVideo } from './video.js';
 import { createTrigger, HOLD_MS } from './trigger.js';
 import { KEYS, TRIGGERS, TRIGGER_NAMES, describe } from './keymap.js';
+import { setupHardwareUI } from './hardware-ui.js';
 
 const $ = (s) => document.querySelector(s);
 const root = document.documentElement;
@@ -26,7 +27,28 @@ const keyButtons = KEYS.map((k, i) => {
 
 const engines = KEYS.map((_, i) => createTrigger((kind) => trigger(i, kind)));
 const held = new Map(); // input source -> key
+const pulseTimers = KEYS.map(() => []);
 let pressStart = 0;
+
+function clearPulse(i) {
+  for (const id of pulseTimers[i]) clearTimeout(id);
+  pulseTimers[i] = [];
+}
+
+function pulsePhysicalKey(i, kind) {
+  clearPulse(i);
+  const later = (fn, ms) => pulseTimers[i].push(setTimeout(fn, ms));
+  setDown(i, true);
+  if (kind === 'double') {
+    later(() => setDown(i, false), 110);
+    later(() => setDown(i, true), 185);
+    later(() => setDown(i, false), 295);
+  } else if (kind === 'hold') {
+    later(() => setDown(i, false), 420);
+  } else {
+    later(() => setDown(i, false), 180);
+  }
+}
 
 function setDown(i, on) {
   keyButtons[i].classList.toggle('down', on);
@@ -53,13 +75,13 @@ function flash(i) {
   setTimeout(() => setDown(i, false), 140);
 }
 
-function trigger(i, kind) {
+function trigger(i, kind, opts = {}) {
   const action = describe(i, kind, state.ha);
-  $('#r-trigger').textContent = TRIGGER_NAMES[kind];
+  $('#r-trigger').textContent = opts.fromHardware ? `${TRIGGER_NAMES[kind]} · Hardware` : TRIGGER_NAMES[kind];
   $('#r-action').textContent = `${KEYS[i].id}, the ${KEYS[i].letter} key. ${action || 'This slot is free by default.'}`;
   state.selected = i;
   renderPanel(kind);
-  if (i !== 0) return;
+  if (opts.fromHardware || i !== 0) return;
   if (kind === 'single') setLayer(!state.ha);
   if (kind === 'hold') setHost(state.host === 1 ? 2 : 1);
 }
@@ -101,13 +123,37 @@ $('#host-btn').addEventListener('click', () => { flash(0); setHost(state.host ==
 addEventListener('pointerup', (e) => keyUp(`p${e.pointerId}`));
 addEventListener('pointercancel', (e) => keyUp(`p${e.pointerId}`, true));
 addEventListener('blur', () => [...held.keys()].forEach((s) => keyUp(s, true)));
+const isTextField = (el) => el instanceof Element && el.closest('input, textarea, select, [contenteditable]');
 addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTextField(e.target)) return;
   const i = KEYS.findIndex((k) => k.letter === e.key.toUpperCase());
   if (i >= 0) keyDown(i, e.code);
 });
-addEventListener('keyup', (e) => keyUp(e.code));
+addEventListener('keyup', (e) => {
+  if (isTextField(e.target)) return;
+  keyUp(e.code);
+});
 renderPanel();
+
+const hwUI = setupHardwareUI({
+  onPhysicalButton({ buttonIndex, trigger: kind }) {
+    pulsePhysicalKey(buttonIndex, kind);
+    trigger(buttonIndex, kind, { fromHardware: true });
+  },
+  onLayerSync(ha) {
+    if (state.ha !== ha) setLayer(ha);
+  },
+  onHostSync(host) {
+    if (host === 1 || host === 2) setHost(host);
+  },
+  onJumpToPad() {
+    $('#try')?.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
+  },
+});
+
+$('#nav-hw-btn')?.addEventListener('click', () => hwUI?.open('tester'));
+$('#build-flash-btn')?.addEventListener('click', () => hwUI?.open('flasher'));
+$('#dl-hw-btn')?.addEventListener('click', () => hwUI?.open('flasher'));
 
 /* ---------- where the pad sits in each section ---------- */
 
@@ -353,7 +399,7 @@ new ResizeObserver(measure).observe(document.body);
 /* ---------- 3D pad ---------- */
 
 // Links, buttons and the solid part of the page keep their own clicks.
-const blocked = (el) => !(el instanceof Element) || el.closest('a, button, video, header, .app, .solid, footer');
+const blocked = (el) => !(el instanceof Element) || el.closest('a, button, video, header, .app, .solid, footer, .hw-dock, .hw-drawer');
 
 const pickAt = (e) => pad.pick(e.clientX, e.clientY - canvas.getBoundingClientRect().top);
 

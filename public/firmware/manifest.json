@@ -1,0 +1,11 @@
+{
+  "version": "2.10.1",
+  "file": "octopad-2.10.1-merged.bin",
+  "address": 0,
+  "sha256": "9d6212a3972a2fa4ea2e46cbfb86a1bb035d4ed314fae017a87555b534a846f2",
+  "size": 778240,
+  "chip": "ESP32-C3",
+  "flashMode": "keep",
+  "flashFreq": "keep",
+  "flashSize": "keep"
+}

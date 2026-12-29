@@ -12,6 +12,8 @@ Common issues across USB, Bluetooth LE, standalone mode, Linux desktop tools, an
 | Key presses do not light up in the app | Live mirroring only happens while the app is connected to the pad. With the app closed, the pad runs in standalone mode. |
 | Pad shows wrong layer in the editor | Click the layer toggle or press **B1** on the pad. Recent `octopad-rs` builds display a notice when the pad and window are on different layers. |
 | Locked Windows session ignores password key | Enable `padtype` support (firmware **2.10.0+**), sync your action table over USB, and verify BLE HID is connected (`hid=1` in `INFO`). |
+| Browser Web Flasher or Live Tester says WebSerial is unavailable | WebSerial requires desktop Chrome, Edge, or Brave over HTTPS or `localhost`. Firefox and Safari do not support WebSerial. |
+| Web Flasher cannot open or detect the ESP32-C3 | Close the OctoPad desktop app or any serial monitor holding the port. On Linux, check `dialout` group membership. On a blank SuperMini, hold **BOOT**, tap **RESET**, release **BOOT**, and try again. |
 
 ## Linux helper tool errors
 

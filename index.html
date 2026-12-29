@@ -27,6 +27,7 @@
     <a href="#keymap">Keymap</a>
     <a href="#build">Build one</a>
     <a href="#video">Video</a>
+    <button type="button" class="nav-tool" id="nav-hw-btn">Flash &amp; Test</button>
     <a class="docs-link" href="./docs/">Docs</a>
     <a class="ig" href="https://www.instagram.com/bintang.panjii/" rel="me noopener" target="_blank">Instagram</a>
     <a class="btn small" href="#download">Download</a>
@@ -211,7 +212,7 @@
         <ol class="steps">
           <li><strong>Print the case</strong>Get the <a href="https://makerworld.com/en/models/1899311-esp32-stream-cheap-deck-ble-usb-macro-keyboard" target="_blank" rel="noopener">model by 3Z3D on MakerWorld</a>.</li>
           <li><strong>Wire the switches</strong>One pin per switch, the other side to ground. The pins are listed below.</li>
-          <li><strong>Flash the firmware</strong>Download it from the <a href="https://github.com/SamVivan1/octopad-firmware/releases/latest" target="_blank" rel="noopener">firmware releases</a>, or build it yourself.</li>
+          <li><strong>Flash the firmware</strong><button type="button" class="inline-action" id="build-flash-btn">Flash in your browser</button> over USB, download it from the <a href="https://github.com/SamVivan1/octopad-firmware/releases/latest" target="_blank" rel="noopener">firmware releases</a>, or build it yourself.</li>
           <li><strong>Install the app</strong>Plug in the pad. The app finds it by its handshake.</li>
         </ol>
       </div>
@@ -236,6 +237,7 @@
         <li><a data-asset=".deb" href="https://github.com/SamVivan1/octopad-rs/releases/latest"><strong>Debian and Ubuntu</strong><span>.deb package, updates itself, preview</span></a></li>
         <li><a data-asset=".tar.gz" href="https://github.com/SamVivan1/octopad-rs/releases/latest"><strong>Other Linux</strong><span>.tar.gz with install script, preview</span></a></li>
         <li><a href="https://github.com/SamVivan1/octopad-firmware/releases/latest"><strong>Pad firmware</strong><span>For the ESP32-C3</span></a></li>
+        <li><button type="button" class="dl-action" id="dl-hw-btn"><strong>Browser flasher &amp; tester</strong><span>Flash ESP32-C3 or test keys over USB without installing</span></button></li>
       </ul>
     </section>
   </div>
@@ -253,6 +255,7 @@
   </section>
 </main>
 
+<div id="hw-root"></div>
 <footer>
   <div class="wrap foot">
     <p>Made by Bintang Panji. Case model by <a href="https://makerworld.com/en/models/1899311-esp32-stream-cheap-deck-ble-usb-macro-keyboard" target="_blank" rel="noopener">3Z3D</a>, redrawn here for the web. Switch model by Constantino Schillebeeckx, MIT.</p>

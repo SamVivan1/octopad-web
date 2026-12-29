@@ -9,9 +9,11 @@
     "preview": "vite preview --port 5181",
     "test": "node --test",
     "docs:sync": "node scripts/sync-docs.mjs",
-    "docs:check": "node scripts/sync-docs.mjs --check"
+    "docs:check": "node scripts/sync-docs.mjs --check",
+    "firmware:sync": "node scripts/sync-firmware.mjs"
   },
   "dependencies": {
+    "esptool-js": "^0.8.1",
     "hls.js": "^1.7.5",
     "lenis": "^1.3.32",
     "three": "^0.188.0"

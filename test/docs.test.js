@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { renderMarkdown, slugify } from '../src/docs/markdown.js';
 import { buildSearchIndex, searchDocs } from '../src/docs/search.js';
@@ -96,9 +97,16 @@ test('all docs pages have valid internal links and zero em dashes', () => {
     headingMap.set(page.id, new Set(headings.map((h) => h.id)));
   }
 
-  for (const htmlFile of ['index.html', 'docs/index.html']) {
-    const html = readFileSync(resolve(webRoot, htmlFile), 'utf8');
-    assert.equal(html.includes('\u2014'), false, `Em dash found in ${htmlFile}`);
+  for (const file of [
+    'index.html',
+    'docs/index.html',
+    'src/serial-protocol.js',
+    'src/webserial.js',
+    'src/flasher.js',
+    'src/hardware-ui.js',
+  ]) {
+    const content = readFileSync(resolve(webRoot, file), 'utf8');
+    assert.equal(content.includes('\u2014'), false, `Em dash found in ${file}`);
   }
 
   for (const page of pages) {
@@ -128,4 +136,21 @@ test('docs cover all synced action kinds, pinout GPIOs, and 3Z3D attribution', (
   const makerWorldUrl = 'https://makerworld.com/en/models/1899311-esp32-stream-cheap-deck-ble-usb-macro-keyboard';
   assert.equal(hardwareMd.includes(makerWorldUrl), true, 'hardware.md must credit 3Z3D on MakerWorld');
   assert.equal(readFileSync(resolve(webRoot, 'index.html'), 'utf8').includes(makerWorldUrl), true, 'index.html must credit 3Z3D');
+});
+
+test('bundled Web Flasher firmware manifest and merged binary match versions.json', () => {
+  const fwDir = resolve(webRoot, 'public/firmware');
+  const manifestPath = resolve(fwDir, 'manifest.json');
+  assert.equal(existsSync(manifestPath), true, 'Missing public/firmware/manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.version, versions.firmwareVersion, 'Bundled firmware version does not match versions.json');
+  assert.equal(manifest.address, 0, 'Merged factory image must flash at offset 0x0');
+
+  const binPath = resolve(fwDir, manifest.file);
+  assert.equal(existsSync(binPath), true, `Missing bundled firmware binary: ${manifest.file}`);
+  const bytes = readFileSync(binPath);
+  assert.equal(bytes.length, manifest.size, 'Bundled firmware size mismatch');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.sha256, 'Bundled firmware SHA-256 mismatch');
+  assert.equal(bytes[0], 0xe9, 'Bundled firmware missing bootloader header (0xE9) at 0x0');
+  assert.equal(bytes[0x10000], 0xe9, 'Bundled firmware missing app header (0xE9) at 0x10000');
 });

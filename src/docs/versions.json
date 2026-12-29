@@ -3,7 +3,7 @@
   "appCommit": "21404bd",
   "appLatestTag": "v1.1.0",
   "firmwareVersion": "2.10.1",
-  "firmwareCommit": "56581b4",
+  "firmwareCommit": "2cd838b",
   "protocolVersion": 2,
   "configSchemaVersion": 3,
   "pinout": [
@@ -79,5 +79,5 @@
       "label": "Switch Host"
     }
   ],
-  "updatedAt": "2026-12-27"
+  "updatedAt": "2026-12-29"
 }

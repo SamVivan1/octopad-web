@@ -15,7 +15,7 @@ OctoPad is split across four repositories:
 
 ## Quick start
 
-1. **Flash the firmware.** Download the latest `.bin` from [octopad-firmware releases](https://github.com/SamVivan1/octopad-firmware/releases/latest), or compile and upload it using `scripts/build_firmware.sh` (see [Firmware, Standalone & OTA](#firmware)).
+1. **Flash the firmware.** Flash directly in your browser using the **Web Flasher** on the landing page (Chrome, Edge, or Brave over USB), download the latest `.bin` from [octopad-firmware releases](https://github.com/SamVivan1/octopad-firmware/releases/latest), or compile and upload it using `scripts/build_firmware.sh` (see [Firmware, Standalone & OTA](#firmware)).
 2. **Install the desktop app.** Grab the Windows installer, Debian/Ubuntu `.deb`, or Linux `.tar.gz` from [octopad-rs releases](https://github.com/SamVivan1/octopad-rs/releases/latest) (see [Installation & Building](#install)).
 3. **Connect over USB.** Plug the pad into a USB port. The app discovers the pad by sending `WHO` and verifying the `HELLO:OCTOPAD:` handshake, not by port name.
 4. **Pair over Bluetooth (optional).** In your OS Bluetooth settings, select **OctoPad** (or the custom name you saved) and connect. Bluetooth carries both the custom event link and the standalone HID keyboard.

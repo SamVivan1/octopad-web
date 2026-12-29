@@ -25,13 +25,33 @@ The firmware lives in [octopad-firmware](https://github.com/SamVivan1/octopad-fi
 - **NimBLE-Arduino:** `2.5.2`
 
 ```sh
-scripts/build_firmware.sh                        # compile build/octopad.ino.bin
+scripts/build_firmware.sh                        # compile build/octopad.ino.bin and build/octopad.ino.factory.bin
 scripts/build_firmware.sh --upload               # compile and flash auto-detected port
 scripts/build_firmware.sh --upload --port /dev/ttyACM0
 ```
 
+Each build produces both `build/octopad.ino.bin` (app-only image used for BLE OTA updates) and `build/octopad.ino.factory.bin` (trimmed full merged image starting at `0x0`, including bootloader and partition table). Release builds also publish `octopad-<version>-merged.bin` and record it under the optional `factory` entry in `firmware.json`.
+
 > [!WARNING]
 > Never flash or write to a serial port that has not answered `WHO` with `HELLO:OCTOPAD:...`. Other ESP32-C3 boards share the Espressif USB vendor ID (`0x303A`). If you flash while the desktop app is open, release the USB port from the tray menu first.
+
+## Browser Web Flasher
+
+The landing page at `octopad.samvivan.my.id` includes a built-in WebSerial firmware flasher powered by `esptool-js`, so new builders can flash a blank ESP32-C3 SuperMini without installing Python, `esptool`, or the Arduino IDE.
+
+- Open the **Flash & Test** button in the top bar (or the bottom-right dock) and switch to **Web Flasher**.
+- Use the bundled official firmware (verified against its SHA-256 checksum in `public/firmware/manifest.json`) or choose a local `.bin` file.
+- Local merged images flash at `0x0`; app-only images are detected automatically and flash at `0x10000`.
+- Leave **Erase all flash before writing** unchecked to preserve your pad name, timing values, and Bluetooth bonds. Check it only for a clean factory wipe.
+- WebSerial requires desktop Chrome, Edge, or Brave over HTTPS or `localhost`. If a blank board does not enter download mode automatically, hold **BOOT**, tap **RESET**, release **BOOT**, and flash again.
+
+## Live Hardware Tester
+
+The **Live Tester** tab connects to an OctoPad over USB WebSerial (`115200 8N1`), checks the `WHO` handshake, and sends `PING` every 4 seconds so the pad stays in live app mode (`app=1`).
+
+- Physical `SINGLE`, `DOUBLE`, and `HOLD` events light up the matching key on the 3D pad and in the compact 2x4 mirror inside the drawer.
+- Quick controls let you inspect `INFO`, switch layers (`MODE:DESKTOP` / `MODE:HA`), switch host slots (`HOST:1` / `HOST:2`), rename the pad (`NAME:`), adjust debounce/click/hold timings (`TIMING:`), restore defaults (`RESET`), or restart the board (`RESTART`) without installing the desktop app.
+- A collapsible read-only serial log shows the last 40 TX/RX lines for quick diagnostics.
 
 ## Button 1 pad control
 

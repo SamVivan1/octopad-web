@@ -41,8 +41,13 @@ App and firmware updates use separate signed feeds so a compromised app release 
   - Press-to-record keyboard shortcuts (`m8-16`).
   - Safe unsaved-edit guards (`m8-15`), live press mirroring (`m8-14`), B1 lock (`m8-13`), automatic keymap sync (`m8-12`), and update notifications (`m8-11`).
 
+## Recent `octopad-web` updates
+
+- **Web Flasher and Live Hardware Tester:** added a floating Hardware Drawer on the landing page with two WebSerial tabs. **Web Flasher** uses `esptool-js` to flash the bundled verified ESP32-C3 merged image (`public/firmware/`) or a local `.bin` file without installing Python or Arduino tools. **Live Tester** mirrors physical `SINGLE`, `DOUBLE`, and `HOLD` events onto the 3D pad and provides quick controls for `INFO`, layer/host switching, pad rename, timings, `RESET`, `RESTART`, and a collapsible serial log.
+
 ## Recent `octopad-firmware` updates
 
+- **Merged factory image support:** updated `scripts/build_firmware.sh`, `scripts/firmware_manifest.py`, and CI/release workflows to validate and trim `octopad.ino.merged.bin` into a compact `octopad-<version>-merged.bin` full-flash image (`0x0`) and record it under the optional `factory` field in `firmware.json`.
 - **`v2.10.1` (`67e88f7`):** B1 is fixed as the pad's own control (single toggles layer, double blinks 1x for Host 1 or 2x for Host 2, hold switches host).
 - **`v2.10.0` (`076cdd8`, `72dba70`, `66fbd72`):** added the `CAPS:` handshake, `padtype` capability for typing locked-session text/shortcuts over BLE HID, and `capson=` reporting with `|` separator in `INFO`. Stale grants drop on `WHO` or app disconnect.
 - **`v2.9.3` (`8b4d309`, `9f7e45d`):** rotated firmware signing key to `fw-2027` and added tag-driven signed manifest release workflow.
