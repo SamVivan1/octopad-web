@@ -4,21 +4,21 @@ The desktop app (`octopad-rs`) is built with Rust and GPUI. It mirrors live key 
 
 The sidebar switches between four top-level pages (`Ctrl+1` to `Ctrl+4`):
 
-- **Buttons** (`Ctrl+1`): select keys (opens directly on editable B2), switch between Desktop and Home Assistant layers, edit single/double/hold triggers, and test actions. Keycaps show an action icon alongside the label and summary. Below the pad sit the trigger legend, a dismissible first-run welcome card, and a collapsible 4-card feature strip.
-- **Presets & Ideas** (`Ctrl+2`): drop 1-click action recipes onto the selected key, apply built-in keymap presets (5 total), save custom presets, and import/export JSON profiles.
+- **Buttons** (`Ctrl+1`): select keys (opens directly on editable B2), switch between Desktop and Home Assistant layers, edit single/double/hold triggers, and test actions. Keycaps are icon-first with category-colored icon tiles, a single concise label, and adaptive surfaces (matte charcoal in Dark Mode, ceramic white in Light Mode); full action details stay in hover tooltips and the inspector. Below the pad sits a single slim utility bar with the trigger legend and compact **Recipes**, **Cheat Sheet**, and **Guide** buttons (opening the Quick Start Guide dialog).
+- **Presets & Ideas** (`Ctrl+2`): drop 1-click action recipes (with category-colored icons) onto the selected key, apply built-in keymap presets (5 total), save custom presets, and import/export JSON profiles.
 - **Integrations** (`Ctrl+3`): dedicated tabs for **Monitor & Display** (DDC/CI input, brightness, contrast, and USB switcher auto-switch) and **Home Assistant**.
-- **Settings** (`Ctrl+4`): focused tabs for **General** (appearance following your OS theme by default, on-screen HUD, and welcome guide toggle), **Pad** (connection, timings, host slot), **Updates**, and **Console**.
+- **Settings** (`Ctrl+4`): focused tabs for **General** (appearance following your OS theme by default, on-screen HUD, and Quick Start Guide launcher), **Pad** (connection, timings, host slot), **Updates**, and **Console**.
 
 Key header and workflow features:
 
-- **Clickable status pills:** click **USB**, **BT**, **Host**, or **Input** in the title bar to jump straight to Pad connection settings, or click the **Home Assistant** pill to open **Integrations > Home Assistant**.
+- **Clickable smart status pills:** the title bar shows two compact status pills. Click the **Pad** pill (`Pad Offline`, `USB`, `Bluetooth`, or `USB + BT` with optional host tag) to jump to Pad connection settings, or click **HA** to open **Integrations > Home Assistant**. Full USB/BT/input-policy/entity details appear in hover tooltips.
 - **Quick controls:** open the **Cheat Sheet** (`Ctrl+/`) from the title bar or switch Light/Dark mode from the sidebar footer.
 - **Unsaved changes bar:** appears across the bottom whenever edits are unsaved, with **Undo** and **Save & Sync**.
 - **Press to locate:** pressing a key on the physical pad selects and lights it up in the editor.
 - **Layer indicator:** if the physical pad is on a different layer than the one you are viewing, the app alerts you instead of silently showing the wrong layer.
 - **Copy, swap, and clear:** drag keys to swap them, right-click to copy/paste/clear, and click a trigger dot to jump directly to that trigger.
-- **Auto-expanding action editor:** selecting a button with a single action opens its form immediately. Use **Add another action (macro)** to chain multiple steps.
-- **App-required badges:** actions that cannot run in standalone mode display a compact **App required** pill with details in the tooltip.
+- **Visual-first action editor:** selecting a button with a single action opens its form immediately, displaying a category-colored icon badge, compact **Test** and **Change** buttons, and progressive disclosure (**More options...** hides secondary fields like monitor target and custom numeric inputs). Use **Add another action (macro)** to chain multiple steps.
+- **App-required badges:** actions that cannot run in standalone mode display a compact inline **App** pill in the inspector header with details in the tooltip.
 - **Adaptive idle polling:** the app backs off its UI poll loop when idle or hidden to the system tray and follows OS light/dark theme changes live when set to **System**.
 
 ## On-screen HUD
