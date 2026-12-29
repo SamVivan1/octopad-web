@@ -2,20 +2,24 @@ The desktop app (`octopad-rs`) is built with Rust and GPUI. It mirrors live key 
 
 ## Pages and keyboard shortcuts
 
-The sidebar switches between three top-level pages:
+The sidebar switches between four top-level pages (`Ctrl+1` to `Ctrl+4`):
 
-- **Buttons** (`1`): select keys, switch between Desktop and Home Assistant layers, edit single/double/hold triggers, and test actions.
-- **Profiles** (`2`): save the current layout, apply built-in presets, save custom presets, and import/export JSON profiles.
-- **Settings** (`3`): tabbed view containing **General**, **Pad**, **Monitor**, **Home Assistant**, **Updates**, and **Console**.
+- **Buttons** (`Ctrl+1`): select keys (opens directly on editable B2), switch between Desktop and Home Assistant layers, edit single/double/hold triggers, and test actions. Keycaps show an action icon alongside the label and summary. Below the pad sit the trigger legend, a dismissible first-run welcome card, and a collapsible 4-card feature strip.
+- **Presets & Ideas** (`Ctrl+2`): drop 1-click action recipes onto the selected key, apply built-in keymap presets (5 total), save custom presets, and import/export JSON profiles.
+- **Integrations** (`Ctrl+3`): dedicated tabs for **Monitor & Display** (DDC/CI input, brightness, contrast, and USB switcher auto-switch) and **Home Assistant**.
+- **Settings** (`Ctrl+4`): focused tabs for **General** (appearance following your OS theme by default, on-screen HUD, and welcome guide toggle), **Pad** (connection, timings, host slot), **Updates**, and **Console**.
 
-Key workflow features in the **Buttons** page:
+Key header and workflow features:
 
+- **Clickable status pills:** click **USB**, **BT**, **Host**, or **Input** in the title bar to jump straight to Pad connection settings, or click the **Home Assistant** pill to open **Integrations > Home Assistant**.
+- **Quick controls:** open the **Cheat Sheet** (`Ctrl+/`) from the title bar or switch Light/Dark mode from the sidebar footer.
+- **Unsaved changes bar:** appears across the bottom whenever edits are unsaved, with **Undo** and **Save & Sync**.
 - **Press to locate:** pressing a key on the physical pad selects and lights it up in the editor.
 - **Layer indicator:** if the physical pad is on a different layer than the one you are viewing, the app alerts you instead of silently showing the wrong layer.
-- **Keyboard navigation:** select keys and jump between pages from the keyboard.
-- **Copy, swap, and clear:** right-click or use the key actions menu to duplicate, swap, or reset a key's triggers, and jump directly to a trigger from its status dot.
-- **Action editor:** choose from a searchable list of action kinds, record keyboard shortcuts by pressing them directly, test an action immediately, and undo edits.
-- **App-only badges:** actions that cannot run in standalone mode (such as Home Assistant, launch app, or multi-step sequences) are marked so you know they require the app running.
+- **Copy, swap, and clear:** drag keys to swap them, right-click to copy/paste/clear, and click a trigger dot to jump directly to that trigger.
+- **Auto-expanding action editor:** selecting a button with a single action opens its form immediately. Use **Add another action (macro)** to chain multiple steps.
+- **App-required badges:** actions that cannot run in standalone mode display a compact **App required** pill with details in the tooltip.
+- **Adaptive idle polling:** the app backs off its UI poll loop when idle or hidden to the system tray and follows OS light/dark theme changes live when set to **System**.
 
 ## On-screen HUD
 
@@ -45,8 +49,10 @@ All HUD preferences are stored per machine under the `hud` key in **`ui.json`**,
 - **Save as preset:** stores the active profile in `presets/<slug>.json`.
 - **Built-in presets:**
   1. `Default (Desktop and Native HA)`: system actions on B2 to B7, shortcuts on B8, empty HA slots.
-  2. `Windows Productivity`: terminal, screenshot, lock screen, and VS Code launcher.
+  2. `Windows Productivity`: terminal, screenshot, lock screen, and VS Code launcher (Focus or Launch).
   3. `Media and Streaming`: play/pause, volume, and mute controls.
+  4. `Dual-Monitor & KVM`: brightness day/night toggle, brightness/contrast steps, monitor input switch, and audio output switcher.
+  5. `Creator & Automation`: mute mic, play/pause, Obsidian deep link, VS Code Focus or Launch, clipboard paste snippet, HTTP webhook, and brightness toggle.
 - **Import / Export:** uses native file dialogs and matches the JSON schema of the earlier Python app. The machine-local `hostSlot` is never overwritten by an import or preset.
 
 ## Input link policies
@@ -88,7 +94,7 @@ Settings live in one folder shared with the earlier Python app:
 | `presets/*.json` | Saved custom presets. |
 | `ha_config.json` | Home Assistant URL, plain-text access token, and cache settings. |
 | `ha_entities_cache.json` | Cached list of controllable Home Assistant entities. |
-| `ui.json` | Machine-local UI state, including theme, `followPad`, `monitorAutoSwitch`, and `hud` settings. |
+| `ui.json` | Machine-local UI state, including theme, `followPad`, `welcomeDismissed`, `monitorAutoSwitch`, and `hud` settings. |
 | `pad_usb_serial` | USB serial number of the remembered OctoPad. |
 | `update.json` | App and firmware update check bookkeeping. |
 
