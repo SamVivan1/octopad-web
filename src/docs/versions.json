@@ -1,9 +1,9 @@
 {
-  "appVersion": "1.2.0",
-  "appCommit": "12f78a8",
-  "appLatestTag": "v1.2.0",
-  "firmwareVersion": "2.10.1",
-  "firmwareCommit": "2cd838b",
+  "appVersion": "1.3.0",
+  "appCommit": "bd8effa",
+  "appLatestTag": "v1.3.0",
+  "firmwareVersion": "2.11.0",
+  "firmwareCommit": "46d9f0c",
   "protocolVersion": 2,
   "configSchemaVersion": 3,
   "pinout": [
@@ -95,5 +95,5 @@
       "label": "Switch Host"
     }
   ],
-  "updatedAt": "2026-12-29"
+  "updatedAt": "2026-12-31"
 }

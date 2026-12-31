@@ -23,9 +23,9 @@ The source of truth for the pad protocol is [`octopad-firmware/docs/protocol.md`
 
 | Role | UUID | Properties |
 | :--- | :--- | :--- |
-| Service | `6f63746f-7061-4430-8001-000000000001` | Advertised |
-| `TX` (pad to host) | `6f63746f-7061-4430-8001-000000000002` | Notify + Read |
-| `RX` (host to pad) | `6f63746f-7061-4430-8001-000000000003` | Write / Write without response |
+| Service | `6f63746f-7061-4430-8001-000000000001` | Advertised during pairing or whitelisted reconnect |
+| `TX` (pad to host) | `6f63746f-7061-4430-8001-000000000002` | Notify + Read + `READ_ENC` (bonded and encrypted peer required) |
+| `RX` (host to pad) | `6f63746f-7061-4430-8001-000000000003` | Write / Write without response + `WRITE_ENC` (bonded and encrypted peer required) |
 | OTA Control | `6f63746f-7061-4430-8001-000000000004` | Read/Write encrypted |
 | OTA Data | `6f63746f-7061-4430-8001-000000000005` | Write encrypted |
 | OTA Service | `6f63746f-7061-4430-8001-000000000006` | GATT service |
@@ -48,7 +48,7 @@ Reconnect backoff starts at **3 s** and doubles up to a **15 s** ceiling. Note t
 | :--- | :--- | :--- |
 | `WHO` | `HELLO:OCTOPAD:<name>:v<version>` | Identification probe. Clears active capability grants. |
 | `VERSION` | `VERSION:OCTOPAD:<version>` | Firmware version only. |
-| `INFO` | `INFO:name=...,mode=DESKTOP\|HA,link=...,host=1..2,hosts=2,proto=2,app=0\|1,hid=0\|1,actions=<n>,debounce=<ms>,click=<ms>,hold=<ms>,version=...,caps=...,capson=...` | Full state snapshot in one line. Capability lists use `|` as separator. |
+| `INFO` | `INFO:name=...,mode=DESKTOP\|HA,link=...,host=1..2,hosts=2,proto=2,app=0\|1,hid=0\|1,actions=<n>,debounce=<ms>,click=<ms>,hold=<ms>,version=...,caps=...,capson=...,pair=0\|1` | Full state snapshot in one line. Capability lists use `|` as separator; `pair=` was added in firmware 2.11.0. |
 | `HELP` | `HELP:WHO,NAME,...` | Lists supported commands. |
 | `NAME:<text>` | `NAME:OK:<text>` / `NAME:ERR:length` | 1 to 24 characters, persisted in NVS. |
 | `TIMING:<d>,<c>,<h>` | `TIMING:OK:<d>,<c>,<h>` / `TIMING:ERR` | `d` 0-200, `c` 50-2000, `h` 100-3000 ms, persisted. |
@@ -61,7 +61,9 @@ Reconnect backoff starts at **3 s** and doubles up to a **15 s** ceiling. Note t
 | `ACTSAVE` | `ACTSAVED` | Commits staging table to active table and NVS. |
 | `CAPS:<name>[,<name>...]` | `CAPS:OK:<granted>` | Opt-in capabilities for the current connection (firmware 2.10+). Empty `CAPS:` clears. |
 | `PING` | *(no reply)* | Fire-and-forget keep-alive for the 8 s app-presence timer. |
-| `FORGET` | `FORGET:OK` | Deletes all BLE bonds and both host slots, reopens pairing. |
+| `PAIR` | `PAIR:ON:<n>` | Replaces only the active slot's bond and opens a 60 s general-discoverable pairing window (firmware 2.11.0+). |
+| `PAIR:CANCEL` | `PAIR:CANCELLED` / `PAIR:OFF` | Exits pairing mode early (firmware 2.11.0+). |
+| `FORGET` | `FORGET:OK` | Deletes all BLE bonds and both host slots; radio stays silent until pairing mode is triggered (firmware 2.11.0+). |
 | `SAVE` | `SAVED` | Persists name, mode, link, host, and timings. |
 | `RESET` | `RESET:OK` | Restores default timings, Auto link, and Desktop Mode (keeps bonds). |
 | `RESTART` | `REBOOTING` | Reboots the ESP32-C3; link drops. |
@@ -77,7 +79,8 @@ Reconnect backoff starts at **3 s** and doubles up to a **15 s** ceiling. Note t
 | `HELLO:OCTOPAD:<name>:v<version>` | Identification line (also emitted on boot/connect). |
 | `INFO:...` | Full pad state line. |
 | `HOST:OK:<n>` | Host switch confirmed. |
-| `ACT:ERR`, `HOST:ERR`, `TIMING:ERR`, `MODE:ERR`, `LINK:ERR`, `ERR:UNKNOWN` | Command refusals. |
+| `PAIR:ON:<n>`, `PAIR:OK:<n>`, `PAIR:CANCELLED`, `PAIR:TIMEOUT`, `PAIR:OFF` | Pairing mode state updates (firmware 2.11.0+). |
+| `ACT:ERR`, `HOST:ERR`, `PAIR:ERR`, `TIMING:ERR`, `MODE:ERR`, `LINK:ERR`, `ERR:UNKNOWN` | Command refusals. |
 
 Strip trailing `\x00` bytes from GATT reads and ignore decorative suffixes like `(LED Feedback Processed)`.
 

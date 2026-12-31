@@ -1,8 +1,8 @@
 {
-  "version": "2.10.1",
-  "file": "octopad-2.10.1-merged.bin",
+  "version": "2.11.0",
+  "file": "octopad-2.11.0-merged.bin",
   "address": 0,
-  "sha256": "9d6212a3972a2fa4ea2e46cbfb86a1bb035d4ed314fae017a87555b534a846f2",
+  "sha256": "8db3de5f940e9a6d25e6d16f7864b3e661271aff251e066b192b7de83540d320",
   "size": 778240,
   "chip": "ESP32-C3",
   "flashMode": "keep",

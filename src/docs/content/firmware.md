@@ -63,6 +63,27 @@ Starting in firmware **2.10.1**, **B1** (`GPIO 20`) is reserved by the firmware 
 | **Double click** | Blinks the status LED once for Host 1 or twice for Host 2. Nothing is reported over USB/BLE. |
 | **Hold** | Switches to the next host slot (`HOST:NEXT`). |
 
+## Bluetooth pairing and security (2.11.0+)
+
+Starting in firmware **2.11.0**, the pad keeps its Bluetooth radio quiet outside intentional pairing:
+
+| State | Advertising behavior |
+| :--- | :--- |
+| **Empty slot (idle)** | Radio silent. The pad never broadcasts pairing advertisements on boot or after switching to an empty slot. |
+| **Bonded slot (idle)** | Non-discoverable (`BLE_GAP_DISC_MODE_NON`) with both scan-request and connection whitelisting for the active host slot only. |
+| **Connected** | Advertising stopped completely. |
+| **Pairing mode (60 s)** | General discoverable and unfiltered until one new host bonds or 60 seconds elapse. The LED pulses every 200 ms. |
+
+Physical chords (detected before the normal hold timeout so neither key triggers its macro):
+
+| Chord | Behavior |
+| :--- | :--- |
+| **B1 + B2** held **3 s** | Clears only the active slot's bond (preserving the other slot) and opens a 60-second pairing window (`PAIR:ON:<slot>`). |
+| **B1** single click (while pairing) | Cancels pairing mode early (`PAIR:CANCELLED`). |
+| **B1 + B8** held **5 s** | Deletes all BLE bonds and both host slots (`FORGET:OK`), blinks 4 times, and keeps the radio silent. |
+
+Custom GATT `TX` (`READ_ENC`) and `RX` (`WRITE_ENC`) characteristics require a bonded and encrypted link. Outside pairing mode, connections that fail to encrypt within **5 seconds** are disconnected, and any peer that does not match the active slot has its bond deleted and is disconnected.
+
 ## Timing engine
 
 Debounce, click timeout, and hold timeout run on the pad and persist in NVS:

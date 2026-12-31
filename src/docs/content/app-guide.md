@@ -71,13 +71,13 @@ Because the pad can be reachable over both links at once, `LinkManager` drops du
 
 The pad stores two complete keymaps in flash, one per paired computer. Editing a key on Linux never overwrites the Windows keymap.
 
-1. Pair the first computer and confirm its slot in **Settings > Pad** is **Host 1**.
-2. Hold **B1** on the pad. It switches to **Host 2** and opens a pairing window.
-3. Pair the second computer, set its app to **Host 2**, and sync.
+1. Pair the first computer: hold **B1 + B2** for **3 seconds** on the pad (or click **Enter Bluetooth pairing mode** in **Settings > Pad** over USB) to open a 60-second pairing window, pair in OS Bluetooth settings, and confirm its slot is **Host 1**.
+2. Hold **B1** on the pad to switch to **Host 2**. Empty slots stay silent until you start pairing mode.
+3. Hold **B1 + B2** for **3 seconds** on **Host 2**, pair the second computer, set its app to **Host 2**, and sync.
 4. Hold **B1** (or trigger a `host_switch` action on another key) to switch computers. The inactive computer keeps its bond but drops its live link until you switch back.
-5. Run `FORGET` in **Settings > Console** to clear all bonds and both host slots when you want to re-pair from scratch.
+5. Hold **B1 + B8** for **5 seconds** on the pad (or run `FORGET` in **Settings > Console**) to clear all bonds and both host slots when you want to re-pair from scratch.
 
-While a host slot is empty, any computer may pair into it. Once paired, only that bonded computer can claim that slot.
+Outside pairing mode, empty slots never advertise, bonded slots advertise non-discoverably with scan and connect whitelisting for the active host only, and advertising stops completely while connected. Only a bonded, encrypted peer may claim a slot or access the custom GATT service.
 
 ## Configuration folder
 
@@ -96,6 +96,7 @@ Settings live in one folder shared with the earlier Python app:
 | `ha_entities_cache.json` | Cached list of controllable Home Assistant entities. |
 | `ui.json` | Machine-local UI state, including theme, `followPad`, `welcomeDismissed`, `monitorAutoSwitch`, and `hud` settings. |
 | `pad_usb_serial` | USB serial number of the remembered OctoPad. |
+| `pad_ble_addr` | Bluetooth address of the remembered OctoPad for silent-when-connected reconnects. |
 | `update.json` | App and firmware update check bookkeeping. |
 
 > [!TIP]

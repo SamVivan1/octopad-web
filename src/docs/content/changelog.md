@@ -2,8 +2,8 @@ Current documented baseline across the OctoPad repositories (synced automaticall
 
 | Component | Documented version | Commit / Tag | Details |
 | :--- | :--- | :--- | :--- |
-| **Desktop app (`octopad-rs`)** | `1.2.0` | `Cargo.toml` / `v*.*.*` | Tag-driven SemVer 2.0 release (`scripts/set_version.py`). |
-| **Firmware (`octopad-firmware`)** | `2.10.1` | `67e88f7` | Tag-driven signed release (`v2.10.1`). |
+| **Desktop app (`octopad-rs`)** | `1.3.0` | `Cargo.toml` / `v*.*.*` | Tag-driven SemVer 2.0 release (`scripts/set_version.py`). |
+| **Firmware (`octopad-firmware`)** | `2.11.0` | `v2.11.0` | Tag-driven signed release (`v2.11.0`). |
 | **Protocol** | `proto=2` | `docs/protocol.md` | Line protocol with additive `CAPS:` handshake. |
 | **Config schema** | `schemaVersion: 3` | `config.rs` | Shared with the earlier Python app. |
 
@@ -20,6 +20,8 @@ App and firmware updates use separate signed feeds so a compromised app release 
 | `octopad-firmware/releases/latest/download/firmware.json` | Signed ESP32-C3 `.bin` image | `fw-2027` |
 
 ## Recent `octopad-rs` updates
+
+- **Silent BLE reconnect and pairing controls (`v1.3.0`):** saves the pad's BLE address in `pad_ble_addr` (preferring it over the `pad_usb_serial` fallback), checks cached OS paired peripherals before scanning so the app reconnects when the pad stops advertising after HID connect, parses `pair=` and `PAIR:*` lines in `protocol` and `DeviceState`, and adds an **Enter Bluetooth pairing mode** / **Cancel pairing mode** button with chord guidance in **Settings > Pad**.
 
 - **UI/UX overhaul, icon-first visual editor, and idle efficiency (`v1.2.0`):** reorganized the sidebar into four pages (**Buttons**, **Presets & Ideas**, **Integrations**, **Settings**), simplified the title bar into two clickable smart status pills (**Pad** and **HA** with full tooltip details), added quick Cheat Sheet and theme toggle buttons, refined Light and Dark mode palettes with live OS theme following, and redesigned the macropad canvas with icon-first category-colored keycaps (matte charcoal in Dark Mode, ceramic white in Light Mode). Replaced the stacked cards beneath the pad with a single slim utility bar (**Recipes**, **Cheat Sheet**, and **Guide** opening the Quick Start Guide modal), upgraded every action card into a 3-zone layout (header with `34 px` category-colored icon badge, separated form body using neutral segmented controls, soft-tinted chips, and chevron **More options** disclosures, plus a dedicated footer bar with **Test** and **Change**), aligned segmented toggles and soft chips across **Integrations**, **Settings**, and **Console**, added an unsaved changes bar, 8 one-click action recipes, and 2 new built-in presets (**Dual-Monitor & KVM** and **Creator & Automation**). Also switched the UI poll loop to adaptive idle intervals (`16 ms` active HUD, `50 ms` idle window, `150 ms` tray), capped console history, cleared removed header form widgets to keep CPU, GPU, and RAM usage low, and fixed an empty-button selection panic when opening the action picker.
 
@@ -52,6 +54,7 @@ App and firmware updates use separate signed feeds so a compromised app release 
 
 ## Recent `octopad-firmware` updates
 
+- **`v2.11.0`:** hardened BLE security and added explicit button-combo pairing. Custom GATT `TX`/`RX` now require a bonded and encrypted link (`READ_ENC` / `WRITE_ENC`). Advertising follows a 3-state machine: empty slots stay silent, bonded slots advertise non-discoverably with scan and connect whitelisting for the active host only, and advertising stops completely while connected. Hold **B1 + B2** for **3 seconds** (or send `PAIR`) to clear only the active slot's bond and open a 60-second pairing window (LED pulses every 200 ms); press **B1** once (or send `PAIR:CANCEL`) to cancel; hold **B1 + B8** for **5 seconds** (or send `FORGET`) to clear all bonds and stay silent. Outside pairing mode, unencrypted links disconnect after 5 seconds and mismatched peers have their bond deleted.
 - **Merged factory image support:** updated `scripts/build_firmware.sh`, `scripts/firmware_manifest.py`, and CI/release workflows to validate and trim `octopad.ino.merged.bin` into a compact `octopad-<version>-merged.bin` full-flash image (`0x0`) and record it under the optional `factory` field in `firmware.json`.
 - **`v2.10.1` (`67e88f7`):** B1 is fixed as the pad's own control (single toggles layer, double blinks 1x for Host 1 or 2x for Host 2, hold switches host).
 - **`v2.10.0` (`076cdd8`, `72dba70`, `66fbd72`):** added the `CAPS:` handshake, `padtype` capability for typing locked-session text/shortcuts over BLE HID, and `capson=` reporting with `|` separator in `INFO`. Stale grants drop on `WHO` or app disconnect.
